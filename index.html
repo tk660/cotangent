@@ -1,137 +1,3045 @@
 <!DOCTYPE html>
-<!-- ^ Always line 1. It just tells the browser "this is an HTML page." -->
-
 <html lang="en">
 <head>
-  <!-- The <head> holds SETUP info. Nothing in here shows up on the page. -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Cotangent by Thomas Kisiel — a deterministic 2-player medieval billiards strategy game styled after 90s RuneScape Classic. Play Red vs. Blue locally or against 3 AI bot tiers offline.">
+<meta property="og:title" content="COTANGENT — Runestone Billiards by Thomas Kisiel">
+<meta property="og:description" content="Medieval billiards crossed with Chess. Carve angled runestone pillars, bank-shot the Cursed Amulet, and claim the enemy Shrine.">
+<meta property="og:type" content="website">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%232b2824' stroke='%23756c5f' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='10' fill='%23ffd700' stroke='%233a2502' stroke-width='2'/%3E%3Crect x='13' y='13' width='6' height='6' fill='%23fff8b0' transform='rotate(45 16 16)'/%3E%3C/svg%3E">
+<title>COTANGENT v1.8 — By Thomas Kisiel</title>
+<style>
+  :root {
+    --bg-void: #12100e;
+    --bevel-dark: #1a1815;
+    --stone-dark: #2b2824;
+    --stone-mid: #4a443c;
+    --stone-light: #756c5f;
+    --parchment: #c9b38c;
+    --parchment-hi: #d8c6a3;
+    --parchment-ink: #241c12;
+    --wood: #3d2b1f;
+    --rs-yellow: #ffff00;
+    --rs-cyan: #00ffff;
+    --rs-white: #ffffff;
+    --red: #d93829;
+    --red-hi: #ff8073;
+    --blue: #2979d9;
+    --blue-hi: #73b8ff;
+    --gold: #ffd700;
+    --gold-hi: #fff8b0;
+    --font-mono: "Courier New", Courier, monospace;
+  }
 
-  <meta charset="UTF-8">                 <!-- lets you use any character or emoji -->
-  <title>Tom's Site</title>     <!-- the text shown in the browser TAB -->
+  *, *::before, *::after {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
 
-  <!-- This line loads the shared look from style.css (in this same folder).
-       Every page with this line gets the same colors/background/fonts. -->
-  <link rel="stylesheet" href="style.css">
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    height: 100dvh;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 35%, #26221e 0%, var(--bg-void) 100%);
+    color: var(--rs-white);
+    font-family: var(--font-mono);
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  #app {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 560px;
+    height: 100dvh;
+    margin: 0 auto;
+    padding: 6px;
+    gap: 6px;
+    overflow: hidden;
+  }
+
+  /* === 90s RUNESTONE PANELS & BUTTONS === */
+  .stone-panel {
+    background: linear-gradient(180deg, #3a352f 0%, var(--stone-dark) 100%);
+    border: 2px solid var(--bevel-dark);
+    box-shadow:
+      inset 2px 2px 0 var(--stone-light),
+      inset -2px -2px 0 var(--bevel-dark),
+      0 2px 6px rgba(0, 0, 0, 0.65);
+  }
+
+  .rs-shadow { text-shadow: 1px 1px 0 #000; }
+
+  .rs-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 10px;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--rs-yellow);
+    text-shadow: 1px 1px 0 #000;
+    background: linear-gradient(180deg, #595248 0%, var(--stone-mid) 55%, #3b362f 100%);
+    border: 2px solid var(--bevel-dark);
+    box-shadow:
+      inset 2px 2px 0 var(--stone-light),
+      inset -2px -2px 0 #26221e;
+    cursor: pointer;
+    touch-action: manipulation;
+    white-space: nowrap;
+  }
+
+  .rs-btn:hover:not(:disabled) { filter: brightness(1.12); }
+
+  .rs-btn:active:not(:disabled),
+  .rs-btn.is-active {
+    background: linear-gradient(180deg, #2f2b25 0%, #3d3831 100%);
+    box-shadow:
+      inset 2px 2px 0 var(--bevel-dark),
+      inset -2px -2px 0 var(--stone-light);
+    transform: translateY(1px);
+  }
+
+  .rs-btn:disabled {
+    opacity: 0.38;
+    cursor: default;
+    color: #b5ada0;
+  }
+
+  .rs-btn.btn-red {
+    background: linear-gradient(180deg, #b83225 0%, #8a1f15 100%);
+    color: #fff2cc;
+    box-shadow: inset 2px 2px 0 var(--red-hi), inset -2px -2px 0 #4d0d08;
+  }
+
+  .rs-btn.btn-blue {
+    background: linear-gradient(180deg, #2769b8 0%, #194885 100%);
+    color: #e6f4ff;
+    box-shadow: inset 2px 2px 0 var(--blue-hi), inset -2px -2px 0 #0c264a;
+  }
+
+  .rs-btn.btn-fire {
+    background: linear-gradient(180deg, #c98a14 0%, #8f5508 100%);
+    color: var(--gold-hi);
+    box-shadow: inset 2px 2px 0 var(--gold), inset -2px -2px 0 #4a2a02;
+    animation: pulse-gold 1.1s ease-in-out infinite;
+  }
+
+  .rs-btn.btn-danger {
+    background: linear-gradient(180deg, #a12020 0%, #6b1111 100%);
+    color: #ffd6d6;
+    box-shadow: inset 2px 2px 0 #ff7070, inset -2px -2px 0 #380707;
+  }
+
+  .rs-btn.btn-muted { color: #c7bfb2; }
+
+  @keyframes pulse-gold {
+    0%, 100% { filter: brightness(1); }
+    50% { filter: brightness(1.22); }
+  }
+
+  /* === HEADER & HUD === */
+  #header {
+    flex-shrink: 0;
+    padding: 5px 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .header-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .brand-wrap {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    gap: 1px;
+  }
+
+  .brand-title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 900;
+    letter-spacing: 1.4px;
+    color: var(--rs-yellow);
+    line-height: 1.05;
+    white-space: nowrap;
+  }
+
+  .brand-ver {
+    font-size: 10px;
+    font-weight: 700;
+    color: #b5ada0;
+    letter-spacing: 0.4px;
+    margin-left: 4px;
+  }
+
+  .brand-author {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--parchment-hi);
+    letter-spacing: 0.3px;
+    line-height: 1.1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .brand-sub {
+    font-size: 10px;
+    color: var(--rs-cyan);
+    letter-spacing: 0.4px;
+    line-height: 1.1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .header-controls {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+
+  .header-controls .rs-btn {
+    padding: 0 8px;
+    font-size: 12px;
+  }
+
+  .hud-strip {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 5px;
+    background: var(--bevel-dark);
+    border: 1px solid var(--stone-light);
+    box-shadow: inset 1px 1px 0 #000;
+    font-size: 12px;
+  }
+
+  .hud-player {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+    padding: 2px 5px;
+    border: 1px solid transparent;
+    transition: background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+  }
+
+  .hud-player.right { justify-content: flex-end; }
+
+  .hud-player.is-turn.p1-hud {
+    background: linear-gradient(90deg, rgba(217, 56, 41, 0.36) 0%, rgba(125, 24, 16, 0.18) 100%);
+    border-color: var(--red-hi);
+    box-shadow: 0 0 8px rgba(255, 90, 40, 0.5);
+  }
+
+  .hud-player.is-turn.p2-hud {
+    background: linear-gradient(270deg, rgba(41, 121, 217, 0.38) 0%, rgba(16, 56, 110, 0.18) 100%);
+    border-color: var(--blue-hi);
+    box-shadow: 0 0 8px rgba(70, 185, 255, 0.52);
+  }
+
+  .p-tag {
+    font-weight: 700;
+    font-size: 11px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .p-tag.p1 { color: var(--red-hi); }
+  .p-tag.p2 { color: var(--blue-hi); }
+
+  .pillar-pips {
+    display: inline-flex;
+    gap: 3px;
+    flex-shrink: 0;
+  }
+
+  .pip {
+    width: 8px;
+    height: 12px;
+    border: 1px solid #000;
+    background: #22201d;
+    box-shadow: inset 1px 1px 0 #3d3831;
+  }
+
+  .pip.on.p1 {
+    background: linear-gradient(135deg, var(--red-hi) 0%, var(--red) 60%, #7d1810 100%);
+    box-shadow: 0 0 4px rgba(217, 56, 41, 0.7);
+  }
+
+  .pip.on.p2 {
+    background: linear-gradient(135deg, var(--blue-hi) 0%, var(--blue) 60%, #143f75 100%);
+    box-shadow: 0 0 4px rgba(41, 121, 217, 0.7);
+  }
+
+  #turn-badge {
+    padding: 3px 8px;
+    font-size: 11px;
+    font-weight: 900;
+    text-align: center;
+    border: 1px solid var(--stone-light);
+    background: var(--stone-dark);
+    color: var(--rs-yellow);
+    white-space: nowrap;
+  }
+
+  #turn-badge.turn-1 {
+    border-color: #ff9c59;
+    color: #fff3cc;
+    background: linear-gradient(180deg, #7d1c12 0%, #47110b 100%);
+    box-shadow: 0 0 8px rgba(255, 96, 42, 0.55);
+  }
+
+  #turn-badge.turn-2 {
+    border-color: #66e0ff;
+    color: #e6faff;
+    background: linear-gradient(180deg, #16498a 0%, #0d2a52 100%);
+    box-shadow: 0 0 8px rgba(64, 196, 255, 0.55);
+  }
+
+  #turn-badge.turn-bot {
+    border-color: var(--gold);
+    color: var(--rs-yellow);
+    background: #3d3010;
+    box-shadow: 0 0 8px rgba(255, 215, 0, 0.45);
+  }
+
+  #turn-badge.turn-draw {
+    border-color: var(--parchment);
+    color: var(--parchment-hi);
+    background: #3a3228;
+  }
+
+  /* === CENTER 7x7 BOARD STAGE === */
+  #stage {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  #board-frame {
+    padding: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #544d44 0%, #2b2722 100%);
+    border: 2px solid #0e0d0b;
+    box-shadow:
+      inset 2px 2px 0 var(--stone-light),
+      inset -2px -2px 0 var(--bevel-dark),
+      0 4px 14px rgba(0, 0, 0, 0.75);
+    transition: box-shadow 0.25s ease;
+  }
+
+  #board-frame.frame-turn-1 {
+    box-shadow:
+      inset 2px 2px 0 var(--stone-light),
+      inset -2px -2px 0 var(--bevel-dark),
+      0 5px 18px rgba(255, 84, 36, 0.35),
+      0 4px 14px rgba(0, 0, 0, 0.75);
+  }
+
+  #board-frame.frame-turn-2 {
+    box-shadow:
+      inset 2px 2px 0 var(--stone-light),
+      inset -2px -2px 0 var(--bevel-dark),
+      0 -5px 18px rgba(48, 184, 255, 0.38),
+      0 4px 14px rgba(0, 0, 0, 0.75);
+  }
+
+  #board-canvas {
+    display: block;
+    width: min(92vw, calc(100dvh - 272px), 490px);
+    height: min(92vw, calc(100dvh - 272px), 490px);
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  /* === CONTEXT-SENSITIVE ACTION BAR === */
+  #action-bar {
+    flex-shrink: 0;
+    min-height: 54px;
+    padding: 4px 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    overflow: hidden;
+  }
+
+  .action-hint {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 12px;
+    color: #e2dacd;
+    text-align: center;
+    line-height: 1.25;
+    padding: 0 3px;
+  }
+
+  .action-hint strong { color: var(--rs-yellow); }
+  .action-hint .hl-cyan { color: var(--rs-cyan); }
+  .action-grow { flex: 1 1 auto; max-width: 158px; }
+  .dir-btn { min-width: 44px; padding: 0 5px; font-size: 14px; }
+  .cancel-icon-btn { min-width: 44px; padding: 0 8px; }
+
+  /* === PARCHMENT RPG CHAT LOG === */
+  #chat-wrap {
+    flex-shrink: 0;
+    height: 76px;
+    background: linear-gradient(180deg, var(--parchment-hi) 0%, var(--parchment) 100%);
+    border: 3px solid var(--wood);
+    box-shadow:
+      inset 2px 2px 0 #e6d8ba,
+      inset -2px -2px 0 #9e8760,
+      0 0 0 1px #140f0a;
+    padding: 4px 7px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  #chat-log {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 12px;
+    line-height: 1.38;
+    color: var(--parchment-ink);
+  }
+
+  #chat-log li {
+    padding: 1px 0;
+    border-bottom: 1px dotted rgba(61, 43, 31, 0.22);
+    word-wrap: break-word;
+  }
+
+  #chat-log li:last-child { border-bottom: none; font-weight: 700; }
+  .log-turn { color: #5e4730; font-weight: 700; margin-right: 4px; }
+  .log-p1 { color: #8c170d; font-weight: 700; }
+  .log-p2 { color: #104282; font-weight: 700; }
+  .log-sys { color: #4a3519; font-style: italic; }
+
+  /* === MODALS & PIE RULE DOCK === */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+    background: rgba(10, 9, 8, 0.78);
+  }
+
+  .modal-backdrop.hidden,
+  .pie-dock.hidden { display: none; }
+
+  .modal-box {
+    width: 100%;
+    max-width: 420px;
+    max-height: 90dvh;
+    overflow-y: auto;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+  }
+
+  .modal-title {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 900;
+    letter-spacing: 1px;
+    color: var(--rs-yellow);
+    text-align: center;
+    padding-bottom: 6px;
+    border-bottom: 2px solid var(--bevel-dark);
+    box-shadow: 0 1px 0 var(--stone-light);
+  }
+
+  .modal-section { display: flex; flex-direction: column; gap: 6px; }
+
+  .modal-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--rs-cyan);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+  }
+
+  .choice-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
+    gap: 6px;
+  }
+
+  .choice-btn {
+    color: #d8d0c4;
+    font-size: 12px;
+    padding: 4px 6px;
+    white-space: normal;
+    text-align: center;
+    line-height: 1.15;
+    overflow-wrap: break-word;
+  }
+
+  .choice-btn.selected {
+    color: var(--rs-yellow);
+    background: linear-gradient(180deg, #695e4c 0%, #4a4134 100%);
+    border-color: var(--gold);
+    box-shadow: inset 2px 2px 0 #a39276, inset -2px -2px 0 #262018;
+  }
+
+  .modal-actions {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 2px;
+  }
+
+  .modal-actions .rs-btn { flex: 1 1 110px; }
+
+  .rules-body {
+    font-size: 12px;
+    line-height: 1.48;
+    color: #ede6da;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .rules-body p { margin: 0; }
+  .rules-body ul { margin: 2px 0 0; padding-left: 18px; }
+  .rules-body li { margin-bottom: 4px; }
+
+  .rules-body code {
+    background: var(--bevel-dark);
+    color: var(--rs-yellow);
+    padding: 1px 4px;
+    border: 1px solid var(--stone-light);
+    font-weight: 700;
+  }
+
+  .victory-hero {
+    text-align: center;
+    padding: 8px 6px;
+    background: var(--bevel-dark);
+    border: 1px solid var(--stone-light);
+  }
+
+  .victory-hero h2 { margin: 0 0 4px; font-size: 20px; letter-spacing: 1px; }
+  .victory-hero p { margin: 0; font-size: 12px; color: #dfd7ca; }
+
+  .pie-dock {
+    position: fixed;
+    left: 50%;
+    bottom: 6px;
+    transform: translateX(-50%);
+    z-index: 35;
+    width: min(96vw, 548px);
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    border: 2px solid var(--gold);
+    box-shadow:
+      inset 2px 2px 0 var(--stone-light),
+      inset -2px -2px 0 var(--bevel-dark),
+      0 0 24px rgba(0, 0, 0, 0.92);
+  }
+
+  .pie-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .pie-head strong { font-size: 13px; color: var(--rs-yellow); letter-spacing: 0.6px; }
+  .pie-head span { font-size: 11px; color: var(--rs-cyan); }
+  #pie-summary { margin: 0; font-size: 12px; line-height: 1.35; color: #efe8dc; }
+  .pie-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .rs-btn.btn-fire { animation: none; }
+    .hud-player, #board-frame { transition: none; }
+  }
+
+  @media (max-width: 400px) {
+    #app { padding: 4px; gap: 4px; }
+    .brand-title { font-size: 13px; letter-spacing: 0.6px; }
+    .brand-ver { font-size: 9px; margin-left: 3px; }
+    .brand-author, .brand-sub { font-size: 9px; }
+    .header-controls { gap: 3px; }
+    .header-controls .rs-btn { min-width: 38px; padding: 0 5px; font-size: 11px; }
+    #action-bar { gap: 4px; padding: 4px; }
+    #action-bar .rs-btn { padding: 0 6px; font-size: 12px; }
+    #action-bar .dir-btn { min-width: 38px; padding: 0 3px; font-size: 12px; }
+    #action-bar .cancel-icon-btn { min-width: 38px; padding: 0 5px; }
+    .choice-btn { font-size: 11px; padding: 4px; }
+    .action-hint { font-size: 11px; }
+    #chat-wrap { height: 68px; }
+    #chat-log { font-size: 11px; }
+  }
+
+  @media (max-height: 560px) {
+    #app { padding: 3px; gap: 3px; }
+    #header { padding: 3px 5px; gap: 3px; }
+    .brand-author { display: none; }
+    .header-controls .rs-btn { min-height: 34px; }
+    #action-bar { min-height: 44px; padding: 3px 5px; }
+    #action-bar .rs-btn { min-height: 36px; }
+    #chat-wrap { height: 48px; padding: 2px 6px; }
+    #chat-log { font-size: 11px; line-height: 1.28; }
+  }
+</style>
 </head>
-
-
 <body>
-<!-- ========================================================================
-     EVERYTHING between <body> and </body> is what people SEE on the page.
-     To change your page, edit the text and images below.
-     ======================================================================== -->
+<div id="app">
+  <header id="header" class="stone-panel">
+    <div class="header-top">
+      <div class="brand-wrap">
+        <h1 class="brand-title rs-shadow">COTANGENT<span class="brand-ver">v1.8</span></h1>
+        <span class="brand-author rs-shadow">By Thomas Kisiel</span>
+        <span id="mode-tag" class="brand-sub rs-shadow">2P Pass &amp; Play</span>
+      </div>
+      <div class="header-controls">
+        <button id="btn-mode" class="rs-btn" type="button" title="Game Mode &amp; Bot">Mode</button>
+        <button id="btn-restart" class="rs-btn" type="button" title="New Match">New</button>
+        <button id="btn-rules" class="rs-btn" type="button" title="Rules">?</button>
+        <button id="btn-sfx" class="rs-btn" type="button" aria-label="Mute Sound" aria-pressed="false" title="Mute Sound">SFX</button>
+      </div>
+    </div>
+    <div class="hud-strip">
+      <div id="p1-hud" class="hud-player p1-hud">
+        <span id="p1-label" class="p-tag p1 rs-shadow">Red</span>
+        <span id="p1-pillars" class="pillar-pips" aria-label="Red pillars in reserve"></span>
+      </div>
+      <div id="turn-badge" class="rs-shadow turn-1">Red's Turn</div>
+      <div id="p2-hud" class="hud-player right p2-hud">
+        <span id="p2-pillars" class="pillar-pips" aria-label="Blue pillars in reserve"></span>
+        <span id="p2-label" class="p-tag p2 rs-shadow">Blue</span>
+      </div>
+    </div>
+  </header>
 
+  <main id="stage">
+    <div id="board-frame" class="frame-turn-1">
+      <canvas id="board-canvas" width="448" height="448" role="img" aria-label="Cotangent 7 by 7 game board"></canvas>
+    </div>
+  </main>
 
-  <!-- ===== SCROLLING BANNER (the classic 90s <marquee>) =====
-       Slides text across the screen. Just change the words inside.
-       scrollamount = how fast it moves. -->
-  <marquee scrollamount="6">
-    &#9733; Welcome to my corner of the World Wide Web! &#9733; Grab a snack and stay a while! &#9733;
-  </marquee>
+  <section id="action-bar" class="stone-panel" aria-live="polite"></section>
 
+  <footer id="chat-wrap" aria-label="Match chronicle">
+    <ul id="chat-log"></ul>
+  </footer>
+</div>
 
-  <!-- ===== MAIN TITLE =====
-       <h1> is the biggest heading. Its color and size come from style.css. -->
-  <h1>Welcome to Tom's Website</h1>
+<!-- PIE RULE DOCK (Leaves Board Visible) -->
+<div id="modal-pie" class="stone-panel pie-dock hidden" role="dialog" aria-labelledby="pie-title">
+  <div class="pie-head">
+    <strong id="pie-title" class="rs-shadow">PIE RULE — FAIRNESS CHOICE</strong>
+    <span class="rs-shadow">Inspect board above</span>
+  </div>
+  <p id="pie-summary"></p>
+  <div class="pie-buttons">
+    <button id="btn-pie-swap" class="rs-btn btn-red" type="button">Swap Sides</button>
+    <button id="btn-pie-keep" class="rs-btn btn-blue" type="button">Play On</button>
+  </div>
+</div>
 
+<!-- MODE & DIFFICULTY MODAL -->
+<div id="modal-mode" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="mode-title">
+  <div class="stone-panel modal-box">
+    <h2 id="mode-title" class="modal-title rs-shadow">NEW MATCH</h2>
+    <div class="modal-section">
+      <span class="modal-label rs-shadow">Game Mode</span>
+      <div class="choice-row">
+        <button class="rs-btn choice-btn selected" type="button" data-mode="pvp">2P Local PvP</button>
+        <button class="rs-btn choice-btn" type="button" data-mode="bot">1P vs. Bot</button>
+      </div>
+    </div>
+    <div id="bot-options" class="modal-section" style="display:none;">
+      <span class="modal-label rs-shadow">Bot Difficulty</span>
+      <div class="choice-row">
+        <button class="rs-btn choice-btn" type="button" data-diff="novice">Novice</button>
+        <button class="rs-btn choice-btn selected" type="button" data-diff="knight">Knight</button>
+        <button class="rs-btn choice-btn" type="button" data-diff="grandmaster">Grandmaster</button>
+      </div>
+      <span class="modal-label rs-shadow" style="margin-top:4px;">Your Side</span>
+      <div class="choice-row">
+        <button class="rs-btn choice-btn selected" type="button" data-side="1">Red (1st)</button>
+        <button class="rs-btn choice-btn" type="button" data-side="2">Blue (2nd)</button>
+        <button class="rs-btn choice-btn" type="button" data-side="0">Random</button>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button id="btn-start-match" class="rs-btn btn-fire" type="button">Start Match</button>
+      <button id="btn-close-mode" class="rs-btn btn-muted" type="button">Cancel</button>
+    </div>
+  </div>
+</div>
 
-  <!-- A "style" written right on a tag changes ONLY that tag.
-       Here we set the size and color directly:
-         font-size: 20px;   makes the text bigger
-         color: #ff66ff;    makes it pink  -->
-  <p style="font-size: 20px; color: #ff66ff;">
-    The <b>coolest</b> place on the internet since 2026.
-  </p>
+<!-- RULES MODAL -->
+<div id="modal-rules" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="rules-title">
+  <div class="stone-panel modal-box">
+    <h2 id="rules-title" class="modal-title rs-shadow">SCROLL OF RULES (v1.8)</h2>
+    <div class="rules-body">
+      <p><strong style="color:var(--rs-yellow);">Objective:</strong> Strike the golden <strong>Cursed Amulet</strong> into your opponent's Shrine. <span style="color:var(--red-hi);font-weight:700;">Red</span> shoots for the top Blue Shrine (<code>D7</code>); <span style="color:var(--blue-hi);font-weight:700;">Blue</span> shoots for the bottom Red Shrine (<code>D1</code>).</p>
+      <p><strong style="color:var(--rs-yellow);">Turn Indicator:</strong> On your turn, <strong>your Shrine ignites with blazing runic fire</strong> and your side of the board frame glows.</p>
+      <p><strong style="color:var(--rs-yellow);">On Your Turn (Choose 1):</strong></p>
+      <ul>
+        <li><strong>Place a Pillar:</strong> Tap any open empty tile to carve a <code>/</code> or <code>\</code> Runestone (up to 4 on the board).</li>
+        <li><strong>Shift a Pillar:</strong> Tap one of your Pillars to <strong>Rotate</strong> (<code>/</code> &harr; <code>\</code>) OR <strong>Slide</strong> 1 tile orthogonally onto an open empty tile.</li>
+        <li><strong>Strike the Amulet:</strong> Tap the Amulet, preview a direction (<code>N/S/E/W</code>), then confirm to fire. Shots must move the Amulet to a different tile or score (no firing into adjacent walls, Monoliths, or zero-movement recoils/loops).</li>
+      </ul>
+      <p><strong style="color:var(--rs-yellow);">Mirror-Aware Open Path Rule:</strong> You may never place, rotate, or slide a Pillar if doing so leaves no legal billiard path (through empty tiles and existing Pillar deflections) between the <strong>Amulet</strong> and either <strong>Shrine</strong>. Tiles where both angles seal a path are greyed out with a padlock; tiles where only one angle keeps a path open display that legal angle in the corner.</p>
+      <p><strong style="color:var(--rs-yellow);">Deflection, Recoil &amp; Draws:</strong> The Amulet slides until hitting a wall or dark stone <strong>Monolith</strong> (<code>D6</code>, <code>D2</code>). Pillars deflect <strong>90&deg;</strong> cleanly and never hold the Amulet; shots deflecting straight into a barrier recoil to the last empty tile passed through. Repeating the exact same board position 3 times—or leaving the next player with no legal moves (Stalemate)—ends the match in a <strong>Draw</strong>.</p>
+      <p><strong style="color:var(--rs-yellow);">Pie Rule:</strong> After Red's opening move on Turn 1, Blue may <strong>Swap Sides</strong> to inherit that opening or <strong>Play On</strong>.</p>
+    </div>
+    <div class="modal-actions">
+      <button id="btn-close-rules" class="rs-btn" type="button">Close Scroll</button>
+    </div>
+  </div>
+</div>
 
+<!-- VICTORY / DRAW MODAL -->
+<div id="modal-victory" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="victory-title">
+  <div class="stone-panel modal-box">
+    <div class="victory-hero">
+      <h2 id="victory-title" class="rs-shadow">RED WINS!</h2>
+      <p id="victory-sub"></p>
+      <p id="victory-stats" style="margin-top:6px;color:var(--rs-cyan);font-size:11px;"></p>
+    </div>
+    <div class="modal-actions">
+      <button id="btn-vic-rematch" class="rs-btn btn-fire" type="button">Play Again</button>
+      <button id="btn-vic-mode" class="rs-btn" type="button">Change Mode</button>
+      <button id="btn-vic-inspect" class="rs-btn btn-muted" type="button">Inspect Board</button>
+    </div>
+  </div>
+</div>
 
-  <!-- ===== AN IMAGE =====
-       <img> puts a picture on the page. The three parts:
-         src   = the file name of the image (the file must be in THIS folder)
-         alt   = words shown if the image fails to load
-         width = how wide it is, in pixels (height adjusts on its own)
+<script>
+(function () {
+  "use strict";
 
-       TO USE YOUR OWN PICTURE:
-         1. Upload an image (say  me.jpg ) to your GitHub repo.
-         2. Change  src="placeholder.svg"  below to  src="me.jpg" -->
-  <img src="placeholder.svg" alt="A photo of me" width="300">
+  /* =====================================================================
+   * 1. CONSTANTS & PURE HELPERS (Single Flat Int8Array(49) Representation)
+   * ===================================================================== */
+  const CONSTANTS = Object.freeze({
+    VERSION: "1.8",
+    SIZE: 7,
+    CELLS: 49,
+    STATES: 196, // 49 * 4 directional states
+    MAX_PILLARS: 4,
+    EMPTY: 0,
+    P1_SLASH: 1,   // Red '/'
+    P1_BACK: 2,    // Red '\'
+    P2_SLASH: 3,   // Blue '/'
+    P2_BACK: 4,    // Blue '\'
+    MONOLITH: 5,
+    SHRINE_P2: 6,  // (0, 3) Blue's Shrine -> Red scores here
+    SHRINE_P1: 7,  // (6, 3) Red's Shrine  -> Blue scores here
+    AMULET_START: [3, 3],
 
-  <!-- <br> = a single line break, like pressing Enter once. -->
-  <br>
+    // 0=N, 1=S, 2=E, 3=W
+    DIRS: [
+      { idx: 0, dr: -1, dc: 0, name: "North", short: "N", arrow: "↑" },
+      { idx: 1, dr:  1, dc: 0, name: "South", short: "S", arrow: "↓" },
+      { idx: 2, dr:  0, dc: 1, name: "East",  short: "E", arrow: "→" },
+      { idx: 3, dr:  0, dc: -1, name: "West", short: "W", arrow: "←" }
+    ],
+    DEFLECT_SLASH: [2, 3, 0, 1], // '/': N->E, S->W, E->N, W->S
+    DEFLECT_BACK:  [3, 2, 1, 0], // '\': N->W, S->E, E->S, W->N
+    COLS: "ABCDEFG",
+    PLAYER_NAMES: { 1: "Red", 2: "Blue" }
+  });
 
-  <!-- Small caption under the image. -->
-  <p>Updated <b>July 29, 2026</b></p>
+  const SIZE = CONSTANTS.SIZE;
+  const CELLS = CONSTANTS.CELLS;
+  const cellIdx = (r, c) => r * SIZE + c;
+  const inBounds = (r, c) => r >= 0 && r < SIZE && c >= 0 && c < SIZE;
+  const cellOwner = (v) => (v === 1 || v === 2) ? 1 : ((v === 3 || v === 4) ? 2 : 0);
+  const isPillar = (v) => v >= 1 && v <= 4;
+  const isSlash = (v) => v === 1 || v === 3;
+  const pillarSymbol = (v) => isSlash(v) ? "/" : "\\";
+  const makePillar = (p, k) => p === 1 ? (k === "/" ? 1 : 2) : (k === "/" ? 3 : 4);
+  const flipPillar = (v) => v === 1 ? 2 : v === 2 ? 1 : v === 3 ? 4 : v === 4 ? 3 : v;
+  const coordLabel = (r, c) => CONSTANTS.COLS[c] + (SIZE - r);
 
+  // Reusable zero-allocation buffers for the Mirror-Aware Open Path BFS (196 states < 256)
+  const bfsVisited = new Uint8Array(CONSTANTS.STATES);
+  const bfsQueue = new Uint8Array(CONSTANTS.STATES);
 
-  <!-- ===== A DIVIDER LINE =====
-       <hr> draws a horizontal line across the page. -->
-  <hr>
+  function hasOpenPaths(board, ar, ac) {
+    bfsVisited.fill(0);
+    const dirs = CONSTANTS.DIRS;
+    const startBase = cellIdx(ar, ac) << 2;
+    let head = 0, tail = 0;
 
+    for (let d = 0; d < 4; d++) {
+      const st = startBase | d;
+      bfsVisited[st] = 1;
+      bfsQueue[tail++] = st;
+    }
 
-  <!-- ===== A PARAGRAPH WITH BASIC FORMATTING =====
-       <p> = a paragraph of text.
-       Inside it you can use:
-         <b>bold</b>   <i>italic</i>   <u>underline</u>
-       and <span style="..."> to color just a few words. -->
-  <p>
-    Hi! My name is <b>Tom</b> and this is my personal website.
-    I built it because I love <u>web design</u>, and
-    <span style="color: #00ff00;">bright green text</span>.
-  </p>
+    let reachedP2 = false, reachedP1 = false;
+    while (head < tail) {
+      const st = bfsQueue[head++];
+      const idx = st >> 2;
+      const d = st & 3;
+      const r = (idx / SIZE) | 0;
+      const c = idx - r * SIZE;
+      const vec = dirs[d];
+      const nr = r + vec.dr;
+      const nc = c + vec.dc;
+      if (nr < 0 || nr >= SIZE || nc < 0 || nc >= SIZE) continue;
 
+      const ni = nr * SIZE + nc;
+      const v = board[ni];
+      if (v === CONSTANTS.MONOLITH) continue;
+      if (v === CONSTANTS.SHRINE_P2) {
+        reachedP2 = true;
+        if (reachedP1) return true;
+        continue;
+      }
+      if (v === CONSTANTS.SHRINE_P1) {
+        reachedP1 = true;
+        if (reachedP2) return true;
+        continue;
+      }
 
-  <!-- Make a whole chunk bigger by setting font-size on the <p>. -->
-  <p style="font-size: 22px;">
-    This paragraph is a bit larger than the normal text.
-  </p>
+      if (v === CONSTANTS.EMPTY) {
+        const base = ni << 2;
+        for (let nd = 0; nd < 4; nd++) {
+          const nst = base | nd;
+          if (!bfsVisited[nst]) {
+            bfsVisited[nst] = 1;
+            bfsQueue[tail++] = nst;
+          }
+        }
+      } else {
+        const nd = isSlash(v) ? CONSTANTS.DEFLECT_SLASH[d] : CONSTANTS.DEFLECT_BACK[d];
+        const nst = (ni << 2) | nd;
+        if (!bfsVisited[nst]) {
+          bfsVisited[nst] = 1;
+          bfsQueue[tail++] = nst;
+        }
+      }
+    }
+    return false;
+  }
 
-  <hr>
+  function canSlidePillar(board, ar, ac, fromIdx, toIdx) {
+    if (board[toIdx] !== CONSTANTS.EMPTY || toIdx === cellIdx(ar, ac)) return false;
+    const val = board[fromIdx];
+    board[toIdx] = val;
+    board[fromIdx] = CONSTANTS.EMPTY;
+    const open = hasOpenPaths(board, ar, ac);
+    board[fromIdx] = val;
+    board[toIdx] = CONSTANTS.EMPTY;
+    return open;
+  }
 
+  // Reserve pillar counts are uniquely determined by the board (pillars are never removed)
+  function positionKey(board, ar, ac, turn) {
+    let s = "";
+    for (let i = 0; i < CELLS; i++) s += board[i];
+    return `${s}|${ar}${ac}${turn}`;
+  }
 
-  <!-- ===== NAVIGATION: LINKS TO YOUR OTHER PAGES =====
-       <a href="..."> makes a clickable link.
-       To link to another page on YOUR site, use its file name (e.g. faq.html).
-       The words between <a> and </a> are what the visitor clicks. -->
-  <p style="font-size: 20px;">
-    <a href="index.html">Home</a> |
-    <a href="faq.html">FAQ</a> |
-    <a href="contents.html">Contents</a> |
-    <a href="journal.html">Journal</a> |
-    <a href="guestbook.html">Guestbook</a>
-  </p>
+  /* =====================================================================
+   * 2. AUDIO FX (Procedural Retro Web Audio Synthesizer)
+   * ===================================================================== */
+  const AudioFX = (function () {
+    let ctx = null;
+    let muted = false;
 
-  <hr>
+    function getCtx() {
+      if (muted) return null;
+      if (!ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        try { ctx = new AC(); } catch (_) { return null; }
+      }
+      if (ctx.state === "suspended") ctx.resume().catch(() => {});
+      return ctx;
+    }
 
+    function tone(freq, dur, type, vol, delay, endFreq) {
+      const c = getCtx();
+      if (!c) return;
+      const t0 = c.currentTime + (delay || 0);
+      const osc = c.createOscillator();
+      const gain = c.createGain();
+      osc.type = type || "triangle";
+      osc.frequency.setValueAtTime(freq, t0);
+      if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, t0 + dur);
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.linearRampToValueAtTime(vol || 0.12, t0 + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      osc.connect(gain);
+      gain.connect(c.destination);
+      osc.start(t0);
+      osc.stop(t0 + dur + 0.02);
+    }
 
-  <!-- ===== 90s GIF ZONE =====
-       Animated .gif files work EXACTLY like the image above.
-       Download some free retro gifs, upload them to your repo, and point
-       the src at them. (Right now these just reuse the placeholder.) -->
-  <p>
-    <img src="placeholder.svg" alt="Under construction" width="150">
-    <img src="placeholder.svg" alt="New!" width="150">
-  </p>
+    return {
+      toggleMute() {
+        muted = !muted;
+        if (!muted) tone(523, 0.07, "square", 0.06, 0);
+        return muted;
+      },
+      click()  { tone(340, 0.04, "square", 0.04, 0, 260); },
+      blocked(){ tone(145, 0.08, "sawtooth", 0.06, 0, 105); },
+      place()  { tone(135, 0.11, "triangle", 0.16, 0, 72); tone(440, 0.09, "square", 0.05, 0.03, 587); },
+      shift()  { tone(190, 0.08, "sawtooth", 0.06, 0, 140); tone(280, 0.06, "triangle", 0.07, 0.04, 330); },
+      strike() { tone(260, 0.16, "sawtooth", 0.08, 0, 620); tone(520, 0.12, "triangle", 0.07, 0.02, 780); },
+      stop()   { tone(160, 0.09, "triangle", 0.10, 0, 95); },
+      pie()    { tone(392, 0.12, "square", 0.07, 0); tone(523, 0.18, "square", 0.08, 0.11); },
+      draw()   { tone(392, 0.14, "triangle", 0.09, 0); tone(349, 0.24, "triangle", 0.09, 0.13); },
+      bounce(idx) {
+        const scale = [523, 587, 659, 784, 880, 1046, 1175];
+        const f = scale[Math.min(idx || 0, scale.length - 1)];
+        tone(f, 0.13, "triangle", 0.11, 0, f * 1.12);
+        tone(f * 2, 0.06, "sine", 0.04, 0.01);
+      },
+      victory(positive) {
+        const notes = positive === false ? [392, 349, 311, 261] : [523, 659, 784, 1046];
+        notes.forEach((n, i) => tone(n, i === 3 ? 0.36 : 0.14, "square", 0.08, i * 0.11));
+      }
+    };
+  })();
 
+  /* =====================================================================
+   * 3. PHYSICS ENGINE (Unified Deterministic Shot Simulator)
+   * ===================================================================== */
+  const PhysicsEngine = (function () {
+    const visitMap = new Uint32Array(CONSTANTS.STATES);
+    let visitStamp = 1;
+    const sim = { lr: 0, lc: 0, scored: 0, hits: 0 };
 
-  <!-- The "blink" class is defined in style.css and makes text flash. -->
-  <p class="blink" style="color: #00ff00; font-size: 24px;">
-    ~*~ SIGN MY GUESTBOOK ~*~
-  </p>
+    function trace(board, ar, ac, dirIdx, path, bounces) {
+      const d0 = CONSTANTS.DIRS[dirIdx];
+      if (!d0) return false;
 
+      const fr = ar + d0.dr;
+      const fc = ac + d0.dc;
+      if (!inBounds(fr, fc) || board[cellIdx(fr, fc)] === CONSTANTS.MONOLITH) return false;
 
-  <!-- ===== EMAIL LINK =====
-       "mailto:" opens the visitor's email app so they can write to you. -->
-  <p>
-    Questions? <a href="mailto:you@example.com">E-mail me!</a>
-  </p>
+      if (++visitStamp > 0x7ffffff0) { visitMap.fill(0); visitStamp = 1; }
+      const stamp = visitStamp;
 
-  <hr>
+      if (path) path.push([ar, ac]);
+      let r = ar, c = ac, dir = dirIdx;
+      let lr = ar, lc = ac, lastEmptyPathIdx = 0;
+      let hits = 0, scored = 0;
 
+      visitMap[(cellIdx(r, c) << 2) | dir] = stamp;
 
-  <!-- ===== FOOTER (small print at the bottom) ===== -->
-  <p style="font-size: 12px;">
-    Best viewed in Netscape Navigator 4.0 at 800&#215;600.<br>
-    You are visitor #000001
-  </p>
+      for (let step = 0; step < 200; step++) {
+        const vec = CONSTANTS.DIRS[dir];
+        const nr = r + vec.dr;
+        const nc = c + vec.dc;
+        if (!inBounds(nr, nc)) break;
 
+        const cell = board[cellIdx(nr, nc)];
+        if (cell === CONSTANTS.MONOLITH) break;
 
+        r = nr;
+        c = nc;
+        if (path) path.push([r, c]);
+
+        if (cell === CONSTANTS.SHRINE_P2) {
+          scored = 1; lr = r; lc = c; if (path) lastEmptyPathIdx = path.length - 1; break;
+        }
+        if (cell === CONSTANTS.SHRINE_P1) {
+          scored = 2; lr = r; lc = c; if (path) lastEmptyPathIdx = path.length - 1; break;
+        }
+
+        if (isPillar(cell)) {
+          hits++;
+          if (bounces) bounces.push({ r, c, pathIdx: path.length - 1 });
+          dir = isSlash(cell) ? CONSTANTS.DEFLECT_SLASH[dir] : CONSTANTS.DEFLECT_BACK[dir];
+          const key = (cellIdx(r, c) << 2) | dir;
+          if (visitMap[key] === stamp) break;
+          visitMap[key] = stamp;
+          continue;
+        }
+
+        lr = r;
+        lc = c;
+        if (path) lastEmptyPathIdx = path.length - 1;
+        const key = (cellIdx(r, c) << 2) | dir;
+        if (visitMap[key] === stamp) break;
+        visitMap[key] = stamp;
+      }
+
+      // Disallow zero-displacement shots (recoil-to-start or closed loops -> no pass moves)
+      if (!scored && lr === ar && lc === ac) return false;
+
+      if (path && !scored && path.length - 1 > lastEmptyPathIdx) {
+        for (let i = path.length - 2; i >= lastEmptyPathIdx; i--) {
+          path.push([path[i][0], path[i][1]]);
+        }
+      }
+
+      sim.lr = lr;
+      sim.lc = lc;
+      sim.scored = scored;
+      sim.hits = hits;
+      return true;
+    }
+
+    return {
+      sim,
+      fastSimulate(board, ar, ac, dirIdx) {
+        return trace(board, ar, ac, dirIdx, null, null);
+      },
+      simulateShot(state, dirIdx) {
+        const [ar, ac] = state.amulet;
+        const path = [];
+        const bounces = [];
+        if (!trace(state.board, ar, ac, dirIdx, path, bounces)) {
+          return { valid: false, path: [[ar, ac]], landedPos: [ar, ac], scoredBy: 0, hitCount: 0, bounces: [] };
+        }
+        return { valid: true, path, landedPos: [sim.lr, sim.lc], scoredBy: sim.scored, hitCount: sim.hits, bounces };
+      }
+    };
+  })();
+
+  /* =====================================================================
+   * 4. GAME STATE, RULES ENGINE & FLAVOR CHRONICLE
+   * ===================================================================== */
+  const GameEngine = {
+    createInitialState(config) {
+      const cfg = config || { mode: "pvp", difficulty: "knight", humanSide: 1 };
+      const board = new Int8Array(CELLS);
+      board[cellIdx(0, 3)] = CONSTANTS.SHRINE_P2;
+      board[cellIdx(6, 3)] = CONSTANTS.SHRINE_P1;
+      board[cellIdx(1, 3)] = CONSTANTS.MONOLITH;
+      board[cellIdx(5, 3)] = CONSTANTS.MONOLITH;
+
+      const state = {
+        board,
+        amulet: [CONSTANTS.AMULET_START[0], CONSTANTS.AMULET_START[1]],
+        turn: 1,
+        turnNumber: 1,
+        pillarsLeft: { 1: CONSTANTS.MAX_PILLARS, 2: CONSTANTS.MAX_PILLARS },
+        pieRulePending: false,
+        pieSwapped: false,
+        winner: 0, // 0=active, 1=Red, 2=Blue, 3=Draw (repetition or stalemate)
+        drawReason: "",
+        lastOpeningText: "",
+        lastMove: null,
+        mode: cfg.mode,
+        difficulty: cfg.difficulty,
+        humanSide: cfg.humanSide,
+        posCounts: Object.create(null),
+        history: []
+      };
+      state.posCounts[positionKey(board, state.amulet[0], state.amulet[1], state.turn)] = 1;
+      return state;
+    },
+
+    getActivePlayer(state) {
+      if (state.winner === 3) return 0;
+      if (state.winner) return state.winner;
+      return state.pieRulePending ? 2 : state.turn;
+    },
+
+    isBotTurn(state) {
+      if (state.mode !== "bot" || state.winner) return false;
+      return this.getActivePlayer(state) !== state.humanSide;
+    },
+
+    wouldSealPathOnPlace(state, r, c, kind) {
+      const board = state.board;
+      const [ar, ac] = state.amulet;
+      if (!inBounds(r, c) || (r === ar && c === ac)) return false;
+      const idx = cellIdx(r, c);
+      if (board[idx] !== CONSTANTS.EMPTY) return false;
+      board[idx] = kind === "/" ? CONSTANTS.P1_SLASH : CONSTANTS.P1_BACK;
+      const open = hasOpenPaths(board, ar, ac);
+      board[idx] = CONSTANTS.EMPTY;
+      return !open;
+    },
+
+    canRotatePillar(state, r, c) {
+      const board = state.board;
+      const [ar, ac] = state.amulet;
+      if (!inBounds(r, c)) return false;
+      const idx = cellIdx(r, c);
+      const prev = board[idx];
+      if (!isPillar(prev)) return false;
+      board[idx] = flipPillar(prev);
+      const open = hasOpenPaths(board, ar, ac);
+      board[idx] = prev;
+      return open;
+    },
+
+    // Returns a 49-byte bitmask per empty tile: bit 1 = '/' sealed, bit 2 = '\' sealed, 3 = both sealed
+    getBlockedPlacementMask(state) {
+      const mask = new Uint8Array(CELLS);
+      if (!state || state.winner || state.pieRulePending || state.pillarsLeft[state.turn] <= 0) return mask;
+      const board = state.board;
+      const [ar, ac] = state.amulet;
+      const amIdx = cellIdx(ar, ac);
+
+      for (let idx = 0; idx < CELLS; idx++) {
+        if (board[idx] !== CONSTANTS.EMPTY || idx === amIdx) continue;
+        let bits = 0;
+        board[idx] = CONSTANTS.P1_SLASH;
+        if (!hasOpenPaths(board, ar, ac)) bits |= 1;
+        board[idx] = CONSTANTS.P1_BACK;
+        if (!hasOpenPaths(board, ar, ac)) bits |= 2;
+        board[idx] = CONSTANTS.EMPTY;
+        mask[idx] = bits;
+      }
+      return mask;
+    },
+
+    getAdjacentMoves(state, r, c) {
+      const res = [];
+      const board = state.board;
+      const [ar, ac] = state.amulet;
+      const idx = cellIdx(r, c);
+      const val = board[idx];
+      if (!isPillar(val)) return res;
+
+      for (const d of CONSTANTS.DIRS) {
+        const nr = r + d.dr, nc = c + d.dc;
+        if (inBounds(nr, nc) && canSlidePillar(board, ar, ac, idx, cellIdx(nr, nc))) {
+          res.push([nr, nc]);
+        }
+      }
+      return res;
+    },
+
+    isLegalMove(state, move) {
+      if (!move || state.winner || state.pieRulePending) return false;
+      const p = state.turn;
+      const board = state.board;
+      const [ar, ac] = state.amulet;
+
+      if (move.type === "place") {
+        if (state.pillarsLeft[p] <= 0 || !inBounds(move.r, move.c)) return false;
+        if (move.kind !== "/" && move.kind !== "\\") return false;
+        const idx = cellIdx(move.r, move.c);
+        if (board[idx] !== CONSTANTS.EMPTY || (move.r === ar && move.c === ac)) return false;
+        return !this.wouldSealPathOnPlace(state, move.r, move.c, move.kind);
+      }
+      if (move.type === "rotate") {
+        if (!inBounds(move.r, move.c) || cellOwner(board[cellIdx(move.r, move.c)]) !== p) return false;
+        return this.canRotatePillar(state, move.r, move.c);
+      }
+      if (move.type === "move") {
+        if (!inBounds(move.r, move.c) || !inBounds(move.nr, move.nc)) return false;
+        const fromIdx = cellIdx(move.r, move.c);
+        if (cellOwner(board[fromIdx]) !== p) return false;
+        if (Math.abs(move.nr - move.r) + Math.abs(move.nc - move.c) !== 1) return false;
+        return canSlidePillar(board, ar, ac, fromIdx, cellIdx(move.nr, move.nc));
+      }
+      if (move.type === "strike") {
+        return PhysicsEngine.fastSimulate(board, ar, ac, move.dir);
+      }
+      return false;
+    },
+
+    hasAnyLegalMove(state) {
+      const p = state.turn;
+      const board = state.board;
+      const [ar, ac] = state.amulet;
+      const amIdx = cellIdx(ar, ac);
+
+      for (let d = 0; d < 4; d++) {
+        if (PhysicsEngine.fastSimulate(board, ar, ac, d)) return true;
+      }
+
+      if (state.pillarsLeft[p] > 0) {
+        for (let idx = 0; idx < CELLS; idx++) {
+          if (board[idx] !== CONSTANTS.EMPTY || idx === amIdx) continue;
+          board[idx] = CONSTANTS.P1_SLASH;
+          let open = hasOpenPaths(board, ar, ac);
+          if (!open) {
+            board[idx] = CONSTANTS.P1_BACK;
+            open = hasOpenPaths(board, ar, ac);
+          }
+          board[idx] = CONSTANTS.EMPTY;
+          if (open) return true;
+        }
+      }
+
+      for (let idx = 0; idx < CELLS; idx++) {
+        if (cellOwner(board[idx]) !== p) continue;
+        const r = (idx / SIZE) | 0;
+        const c = idx - r * SIZE;
+        if (this.canRotatePillar(state, r, c)) return true;
+        for (const d of CONSTANTS.DIRS) {
+          const nr = r + d.dr, nc = c + d.dc;
+          if (inBounds(nr, nc) && canSlidePillar(board, ar, ac, idx, cellIdx(nr, nc))) return true;
+        }
+      }
+      return false;
+    },
+
+    formatMoveText(player, move, shotResult) {
+      const who = CONSTANTS.PLAYER_NAMES[player];
+      if (move.type === "place") {
+        return `${who} carves a '${move.kind}' Pillar at ${coordLabel(move.r, move.c)}.`;
+      }
+      if (move.type === "rotate") {
+        return `${who} rotates the Pillar at ${coordLabel(move.r, move.c)} to '${move.newKind || "/"}'.`;
+      }
+      if (move.type === "move") {
+        return `${who} slides a Pillar from ${coordLabel(move.r, move.c)} to ${coordLabel(move.nr, move.nc)}.`;
+      }
+      if (move.type === "strike") {
+        const dName = CONSTANTS.DIRS[move.dir].name;
+        const hits = shotResult ? shotResult.hitCount : 0;
+        const tail = hits === 0 ? "direct glide" : (hits === 1 ? "1 deflection" : `${hits} deflections`);
+        if (shotResult && shotResult.scoredBy) {
+          const selfGoal = shotResult.scoredBy !== player;
+          return `${who} strikes the Amulet ${dName} (${tail}) — ${selfGoal ? "cursed self-goal!" : "into the Shrine!"}`;
+        }
+        const dest = shotResult ? coordLabel(shotResult.landedPos[0], shotResult.landedPos[1]) : "";
+        return `${who} strikes the Amulet ${dName} (${tail}) to ${dest}.`;
+      }
+      return `${who} acts.`;
+    },
+
+    applyMove(state, move) {
+      if (!this.isLegalMove(state, move)) return null;
+      const player = state.turn;
+      let shotResult = null;
+      const recordedMove = Object.assign({}, move);
+
+      if (move.type === "place") {
+        state.board[cellIdx(move.r, move.c)] = makePillar(player, move.kind);
+        state.pillarsLeft[player]--;
+      } else if (move.type === "rotate") {
+        const idx = cellIdx(move.r, move.c);
+        const nextVal = flipPillar(state.board[idx]);
+        state.board[idx] = nextVal;
+        recordedMove.newKind = pillarSymbol(nextVal);
+      } else if (move.type === "move") {
+        const fromIdx = cellIdx(move.r, move.c);
+        state.board[cellIdx(move.nr, move.nc)] = state.board[fromIdx];
+        state.board[fromIdx] = CONSTANTS.EMPTY;
+      } else if (move.type === "strike") {
+        shotResult = PhysicsEngine.simulateShot(state, move.dir);
+        state.amulet = [shotResult.landedPos[0], shotResult.landedPos[1]];
+        if (shotResult.scoredBy) state.winner = shotResult.scoredBy;
+      }
+
+      const text = this.formatMoveText(player, recordedMove, shotResult);
+      state.history.push({ turn: state.turnNumber, player, text });
+      state.lastMove = recordedMove;
+
+      if (!state.winner) {
+        state.turn = player === 1 ? 2 : 1;
+        const key = positionKey(state.board, state.amulet[0], state.amulet[1], state.turn);
+        const count = (state.posCounts[key] || 0) + 1;
+        state.posCounts[key] = count;
+
+        if (count >= 3) {
+          state.winner = 3;
+          state.drawReason = "repetition";
+          state.history.push({ turn: state.turnNumber, player: 0, text: "Threefold repetition! The runes stabilize in a Draw." });
+        } else if (!this.hasAnyLegalMove(state)) {
+          state.winner = 3;
+          state.drawReason = "stalemate";
+          state.history.push({ turn: state.turnNumber, player: 0, text: `Stalemate! ${CONSTANTS.PLAYER_NAMES[state.turn]} has no legal moves — the match ends in a Draw.` });
+        } else {
+          if (state.turnNumber === 1) {
+            state.pieRulePending = true;
+            state.lastOpeningText = text;
+          }
+          state.turnNumber++;
+        }
+      }
+
+      return { shotResult, text, player };
+    },
+
+    resolvePieRule(state, swap) {
+      if (!state.pieRulePending) return null;
+      state.pieRulePending = false;
+      state.pieSwapped = !!swap;
+
+      let msg;
+      if (swap) {
+        if (state.mode === "bot") {
+          state.humanSide = state.humanSide === 1 ? 2 : 1;
+          msg = state.humanSide === 1
+            ? "Pie Rule invoked! You claim Red; sides have swapped for Turn 2."
+            : "Pie Rule invoked! The Bot claims Red; sides have swapped for Turn 2.";
+        } else {
+          msg = "Pie Rule invoked! Players swap seats — former P2 now commands Red; former P1 plays Turn 2 as Blue.";
+        }
+      } else {
+        msg = "Pie Rule declined. Blue plays on for Turn 2.";
+      }
+
+      state.history.push({ turn: 1, player: 0, text: msg });
+      return msg;
+    }
+  };
+
+  /* =====================================================================
+   * 5. AI BOT ENGINE (Zero-Sum, Draw-Aware, Time-Sliced Minimax)
+   * ===================================================================== */
+  const BotEngine = (function () {
+    const sim = PhysicsEngine.sim;
+
+    function cloneCounts(posCounts) {
+      const map = Object.create(null);
+      if (posCounts) {
+        for (const k in posCounts) map[k] = posCounts[k];
+      }
+      return map;
+    }
+
+    function generateMoves(b, ar, ac, pLeft, side) {
+      const moves = [];
+      const oppShrineR = side === 1 ? 0 : SIZE - 1;
+      const myShrineR = side === 1 ? SIZE - 1 : 0;
+      const ownA = side === 1 ? CONSTANTS.P1_SLASH : CONSTANTS.P2_SLASH;
+      const ownB = side === 1 ? CONSTANTS.P1_BACK : CONSTANTS.P2_BACK;
+      const amIdx = cellIdx(ar, ac);
+
+      for (let d = 0; d < 4; d++) {
+        if (!PhysicsEngine.fastSimulate(b, ar, ac, d)) continue;
+        let prio;
+        if (sim.scored === side) prio = 100000;
+        else if (sim.scored !== 0) prio = -50000;
+        else {
+          const oldDist = Math.abs(ar - oppShrineR) + Math.abs(ac - 3);
+          const newDist = Math.abs(sim.lr - oppShrineR) + Math.abs(sim.lc - 3);
+          prio = 3200 + (oldDist - newDist) * 140 + sim.hits * 90;
+        }
+        moves.push({ type: "strike", dir: d, prio });
+      }
+
+      for (let idx = 0; idx < CELLS; idx++) {
+        const cell = b[idx];
+        if (cell !== ownA && cell !== ownB) continue;
+        const r = (idx / SIZE) | 0;
+        const c = idx - r * SIZE;
+        const scoreTile = (tr, tc) =>
+          ((tr === ar || tc === ac) ? 720 : 0) +
+          ((tr === oppShrineR || tr === myShrineR) ? 440 : 0) +
+          ((tr >= 2 && tr <= 4 && tc >= 1 && tc <= 5) ? 250 : 0);
+
+        const flipped = flipPillar(cell);
+        b[idx] = flipped;
+        if (hasOpenPaths(b, ar, ac)) {
+          moves.push({ type: "rotate", r, c, prio: 1700 + scoreTile(r, c) });
+        }
+        b[idx] = cell;
+
+        for (let d = 0; d < 4; d++) {
+          const vec = CONSTANTS.DIRS[d];
+          const nr = r + vec.dr, nc = c + vec.dc;
+          if (!inBounds(nr, nc) || !canSlidePillar(b, ar, ac, idx, cellIdx(nr, nc))) continue;
+          moves.push({ type: "move", r, c, nr, nc, prio: 1500 + scoreTile(nr, nc) });
+        }
+      }
+
+      if (pLeft > 0) {
+        for (let idx = 0; idx < CELLS; idx++) {
+          if (b[idx] !== CONSTANTS.EMPTY || idx === amIdx) continue;
+          const r = (idx / SIZE) | 0;
+          const c = idx - r * SIZE;
+
+          let prio = 600;
+          if (r === ar || c === ac) prio += 680;
+          if (r === oppShrineR) prio += 520;
+          else if (r === myShrineR) prio += 280;
+          if (r >= 2 && r <= 4) prio += 220;
+          if (c >= 1 && c <= 5) prio += 120;
+          if (c === 2 || c === 4) prio += 80;
+
+          b[idx] = ownA;
+          if (hasOpenPaths(b, ar, ac)) moves.push({ type: "place", r, c, kind: "/", prio });
+          b[idx] = ownB;
+          if (hasOpenPaths(b, ar, ac)) moves.push({ type: "place", r, c, kind: "\\", prio });
+          b[idx] = CONSTANTS.EMPTY;
+        }
+      }
+
+      moves.sort((a, z) => z.prio - a.prio);
+      return moves;
+    }
+
+    // Strictly zero-sum evaluation: evaluate(..., 1) === -evaluate(..., 2)
+    function evaluate(b, ar, ac, p1Left, p2Left, sideToMove, perspective) {
+      const opp = perspective === 1 ? 2 : 1;
+      let myWins = 0, oppWins = 0, myReach = 0, oppReach = 0;
+
+      const oppShrineR = perspective === 1 ? 0 : SIZE - 1;
+      const myShrineR = perspective === 1 ? SIZE - 1 : 0;
+      const curOppDist = Math.abs(ar - oppShrineR) + Math.abs(ac - 3);
+      const curMyDist = Math.abs(ar - myShrineR) + Math.abs(ac - 3);
+
+      for (let d = 0; d < 4; d++) {
+        if (!PhysicsEngine.fastSimulate(b, ar, ac, d)) continue;
+        if (sim.scored === perspective) myWins++;
+        else if (sim.scored === opp) oppWins++;
+        else {
+          const mg = curOppDist - (Math.abs(sim.lr - oppShrineR) + Math.abs(sim.lc - 3));
+          if (mg > myReach) myReach = mg;
+          const og = curMyDist - (Math.abs(sim.lr - myShrineR) + Math.abs(sim.lc - 3));
+          if (og > oppReach) oppReach = og;
+        }
+      }
+
+      let score = 0;
+      if (sideToMove === perspective) {
+        if (myWins > 0) score += 6000 + myWins * 300;
+        else if (oppWins >= 2) score -= 2800;
+        else if (oppWins === 1) score -= 900;
+      } else {
+        if (oppWins > 0) score -= 6000 + oppWins * 300;
+        else if (myWins >= 2) score += 2800;
+        else if (myWins === 1) score += 900;
+      }
+
+      score += (curMyDist - curOppDist) * 32 + (myReach - oppReach) * 14;
+
+      for (let idx = 0; idx < CELLS; idx++) {
+        const cell = b[idx];
+        if (!isPillar(cell)) continue;
+        const owner = cellOwner(cell);
+        const r = (idx / SIZE) | 0;
+        const c = idx - r * SIZE;
+        const targetR = owner === 1 ? 0 : SIZE - 1;
+
+        let val = 18;
+        if (r >= 2 && r <= 4) val += 22;
+        if (c >= 1 && c <= 5) val += 10;
+        if (r === ar || c === ac) val += 30;
+        if (r === targetR && (c === 1 || c === 2 || c === 4 || c === 5)) val += 28;
+        if ((r === 1 || r === 5) && (c === 2 || c === 4)) val += 16;
+
+        score += (owner === perspective) ? val : -val;
+      }
+
+      // Reserve Pillars calibrated near a neutral central Pillar (~56 pts)
+      // to eliminate odd/even depth horizon bias during the placement phase.
+      const myRes = perspective === 1 ? p1Left : p2Left;
+      const oppRes = perspective === 1 ? p2Left : p1Left;
+      return score + (myRes - oppRes) * 56;
+    }
+
+    function evalNonPlaceChild(b, nar, nac, p1Left, p2Left, nextSide, perspective, depth, alpha, beta, deadline, ctx, searchCounts, isRoot) {
+      const key = positionKey(b, nar, nac, nextSide);
+      const prevCount = searchCounts[key] || 0;
+      if (prevCount >= 2) return 0; // Immediate Threefold Repetition Draw at any ply
+
+      let val;
+      if (depth === 1) {
+        val = evaluate(b, nar, nac, p1Left, p2Left, nextSide, perspective);
+      } else {
+        searchCounts[key] = prevCount + 1;
+        val = searchState(b, nar, nac, p1Left, p2Left, nextSide, perspective, depth - 1, alpha, beta, deadline, ctx, searchCounts);
+        if (prevCount === 0) delete searchCounts[key];
+        else searchCounts[key] = prevCount;
+      }
+
+      // Monotonic ahead-only anti-shuffle penalty: discourages repeating when ahead
+      // without ever scoring a stronger move below a weaker one, while allowing losing draws.
+      if (isRoot && prevCount === 1 && !ctx.aborted && val > 40) {
+        val = Math.max(40, val - 110);
+      }
+      return val;
+    }
+
+    function evalMove(b, m, ar, ac, p1Left, p2Left, side, perspective, depth, alpha, beta, deadline, ctx, searchCounts, isRoot) {
+      const nextSide = side === 1 ? 2 : 1;
+      if (m.type === "strike") {
+        PhysicsEngine.fastSimulate(b, ar, ac, m.dir);
+        if (sim.scored !== 0) {
+          return (sim.scored === perspective) ? (100000 + depth * 10) : (-100000 - depth * 10);
+        }
+        return evalNonPlaceChild(b, sim.lr, sim.lc, p1Left, p2Left, nextSide, perspective, depth, alpha, beta, deadline, ctx, searchCounts, isRoot);
+      }
+      if (m.type === "place") {
+        // Placing permanently increases board pillar count, so no threefold repetition can occur within maxDepth <= 3.
+        const idx = cellIdx(m.r, m.c);
+        const nP1 = side === 1 ? p1Left - 1 : p1Left;
+        const nP2 = side === 2 ? p2Left - 1 : p2Left;
+        b[idx] = makePillar(side, m.kind);
+        const val = depth === 1
+          ? evaluate(b, ar, ac, nP1, nP2, nextSide, perspective)
+          : searchState(b, ar, ac, nP1, nP2, nextSide, perspective, depth - 1, alpha, beta, deadline, ctx, searchCounts);
+        b[idx] = CONSTANTS.EMPTY;
+        return val;
+      }
+      if (m.type === "rotate") {
+        const idx = cellIdx(m.r, m.c);
+        const prev = b[idx];
+        b[idx] = flipPillar(prev);
+        const val = evalNonPlaceChild(b, ar, ac, p1Left, p2Left, nextSide, perspective, depth, alpha, beta, deadline, ctx, searchCounts, isRoot);
+        b[idx] = prev;
+        return val;
+      }
+      const fromIdx = cellIdx(m.r, m.c);
+      const toIdx = cellIdx(m.nr, m.nc);
+      const prev = b[fromIdx];
+      b[toIdx] = prev;
+      b[fromIdx] = CONSTANTS.EMPTY;
+      const val = evalNonPlaceChild(b, ar, ac, p1Left, p2Left, nextSide, perspective, depth, alpha, beta, deadline, ctx, searchCounts, isRoot);
+      b[fromIdx] = prev;
+      b[toIdx] = CONSTANTS.EMPTY;
+      return val;
+    }
+
+    function searchState(b, ar, ac, p1Left, p2Left, side, perspective, depth, alpha, beta, deadline, ctx, searchCounts) {
+      if ((++ctx.nodes & 511) === 0 && performance.now() > deadline) {
+        ctx.aborted = true;
+        return 0;
+      }
+      if (depth === 0) return evaluate(b, ar, ac, p1Left, p2Left, side, perspective);
+
+      const moves = generateMoves(b, ar, ac, side === 1 ? p1Left : p2Left, side);
+      if (moves.length === 0) return 0;
+
+      const maximizing = (side === perspective);
+      let best = maximizing ? -Infinity : Infinity;
+
+      for (let i = 0; i < moves.length; i++) {
+        const val = evalMove(b, moves[i], ar, ac, p1Left, p2Left, side, perspective, depth, alpha, beta, deadline, ctx, searchCounts, false);
+        if (ctx.aborted) return 0;
+
+        if (maximizing) {
+          if (val > best) best = val;
+          if (best > alpha) alpha = best;
+        } else {
+          if (val < best) best = val;
+          if (best < beta) beta = best;
+        }
+        if (beta <= alpha) break;
+      }
+      return best;
+    }
+
+    function sameMove(a, b) {
+      if (!a || !b || a.type !== b.type) return false;
+      if (a.type === "strike") return a.dir === b.dir;
+      if (a.type === "place") return a.r === b.r && a.c === b.c && a.kind === b.kind;
+      if (a.type === "rotate") return a.r === b.r && a.c === b.c;
+      return a.r === b.r && a.c === b.c && a.nr === b.nr && a.nc === b.nc;
+    }
+
+    function stripPrio(m) {
+      if (!m) return null;
+      if (m.type === "strike") return { type: "strike", dir: m.dir };
+      if (m.type === "place") return { type: "place", r: m.r, c: m.c, kind: m.kind };
+      if (m.type === "rotate") return { type: "rotate", r: m.r, c: m.c };
+      return { type: "move", r: m.r, c: m.c, nr: m.nr, nc: m.nc };
+    }
+
+    // Async time-sliced iterative-deepening Alpha-Beta (yields every ~14ms so shrine fire stays 60fps)
+    function runAlphaBetaAsync(b, ar, ac, p1Left, p2Left, side, maxDepth, timeBudgetMs, posCounts, isCancelled, onDone) {
+      const rootMoves = generateMoves(b, ar, ac, side === 1 ? p1Left : p2Left, side);
+      if (rootMoves.length === 0) { onDone({ move: null, score: 0 }); return; }
+
+      for (const m of rootMoves) {
+        if (m.type === "strike" && m.prio >= 100000) {
+          onDone({ move: stripPrio(m), score: 100000 });
+          return;
+        }
+      }
+
+      const searchCounts = cloneCounts(posCounts);
+      const deadline = performance.now() + timeBudgetMs;
+      const SLICE_MS = 14;
+
+      let bestMove = rootMoves[0];
+      let bestScore = -Infinity;
+      let depth = 1;
+      let moveIdx = 0;
+      let iterBest = -Infinity;
+      let candidates = [];
+      let ctx = { nodes: 0, aborted: false };
+
+      function startDepth() {
+        if (depth > 1 && bestMove) {
+          const pvIdx = rootMoves.findIndex((m) => sameMove(m, bestMove));
+          if (pvIdx > 0) rootMoves.unshift(rootMoves.splice(pvIdx, 1)[0]);
+        }
+        moveIdx = 0;
+        iterBest = -Infinity;
+        candidates = [];
+        ctx = { nodes: 0, aborted: false };
+      }
+
+      startDepth();
+
+      function step() {
+        if (isCancelled && isCancelled()) return;
+        const sliceLimit = performance.now() + SLICE_MS;
+
+        while (depth <= maxDepth) {
+          // Always finish Depth 1 in full 14ms slices even after a background-tab stall
+          const effDeadline = depth === 1 ? Infinity : deadline;
+          const sliceEnd = depth === 1 ? sliceLimit : Math.min(deadline, sliceLimit);
+
+          while (moveIdx < rootMoves.length) {
+            const m = rootMoves[moveIdx++];
+            // Use (iterBest - 1) so fail-low pruned moves stay strictly < iterBest and never enter tie candidates
+            const searchAlpha = iterBest === -Infinity ? -Infinity : (iterBest - 1);
+            const val = evalMove(b, m, ar, ac, p1Left, p2Left, side, side, depth, searchAlpha, Infinity, effDeadline, ctx, searchCounts, true);
+            if (ctx.aborted) break;
+
+            if (val > iterBest) { iterBest = val; candidates = [m]; }
+            else if (val === iterBest) candidates.push(m);
+            if (iterBest >= 99000) { moveIdx = rootMoves.length; break; }
+
+            if (depth > 1 && moveIdx < rootMoves.length && performance.now() >= deadline) {
+              ctx.aborted = true;
+              break;
+            }
+            if (moveIdx < rootMoves.length && performance.now() >= sliceEnd) {
+              setTimeout(step, 0);
+              return;
+            }
+          }
+
+          if (!ctx.aborted && candidates.length > 0) {
+            bestMove = candidates[Math.floor(Math.random() * candidates.length)];
+            bestScore = iterBest;
+            if (bestScore >= 99000 || depth >= maxDepth || performance.now() >= deadline) {
+              onDone({ move: stripPrio(bestMove), score: bestScore });
+              return;
+            }
+            depth++;
+            startDepth();
+            if (performance.now() >= sliceLimit) {
+              setTimeout(step, 0);
+              return;
+            }
+          } else {
+            onDone({ move: stripPrio(bestMove), score: bestScore });
+            return;
+          }
+        }
+
+        onDone({ move: stripPrio(bestMove), score: bestScore });
+      }
+
+      step();
+    }
+
+    return {
+      getBestMoveAsync(state, difficulty, isCancelled, onDone) {
+        const diff = difficulty || state.difficulty || "knight";
+        const side = state.turn;
+        const b = new Int8Array(state.board);
+        const [ar, ac] = state.amulet;
+        const p1Left = state.pillarsLeft[1], p2Left = state.pillarsLeft[2];
+
+        if (diff === "novice") {
+          const all = generateMoves(b, ar, ac, side === 1 ? p1Left : p2Left, side);
+          if (all.length === 0) { onDone(null); return; }
+          for (const m of all) {
+            if (m.type === "strike" && m.prio >= 100000) { onDone(stripPrio(m)); return; }
+          }
+          const safe = all.filter((m) => m.prio > -40000);
+          const pool = safe.length > 0 ? safe : all;
+          if (Math.random() < 0.40) {
+            onDone(stripPrio(pool[Math.floor(Math.random() * pool.length)]));
+            return;
+          }
+
+          const searchCounts = cloneCounts(state.posCounts);
+          const dummy = { nodes: 0, aborted: false };
+          const scored = pool.map((m) => ({
+            m,
+            s: evalMove(b, m, ar, ac, p1Left, p2Left, side, side, 1, -Infinity, Infinity, Infinity, dummy, searchCounts, true)
+          }));
+          scored.sort((x, y) => y.s - x.s);
+          const topCount = Math.max(1, Math.ceil(scored.length * 0.5));
+          onDone(stripPrio(scored[Math.floor(Math.random() * topCount)].m));
+          return;
+        }
+
+        if (diff === "knight") {
+          runAlphaBetaAsync(b, ar, ac, p1Left, p2Left, side, 2, 450, state.posCounts, isCancelled, (res) => onDone(res.move));
+          return;
+        }
+
+        const targetDepth = (p1Left + p2Left === 0) ? 4 : 3;
+        runAlphaBetaAsync(b, ar, ac, p1Left, p2Left, side, targetDepth, 550, state.posCounts, isCancelled, (res) => onDone(res.move));
+      },
+
+      shouldSwapPieRuleAsync(state, isCancelled, onDone) {
+        const diff = state.difficulty || "knight";
+        const b = new Int8Array(state.board);
+        const [ar, ac] = state.amulet;
+        const p1Left = state.pillarsLeft[1], p2Left = state.pillarsLeft[2];
+
+        // Depth-2 zero-sum evaluation with balanced reserve valuation (56 pts):
+        // swaps on genuinely strong Turn-1 Red openings and plays on against ordinary moves.
+        runAlphaBetaAsync(b, ar, ac, p1Left, p2Left, 2, 2, 320, state.posCounts, isCancelled, (blueRes) => {
+          const shouldSwap = diff === "novice"
+            ? (blueRes.score <= -24 && Math.random() < 0.45)
+            : (blueRes.score <= -16);
+          onDone(shouldSwap);
+        });
+      }
+    };
+  })();
+
+  /* =====================================================================
+   * 6. CANVAS RENDERER (HiDPI Flagstones, Open-Path Cues & Blazing Shrine)
+   * ===================================================================== */
+  const Renderer = (function () {
+    const LOGICAL_SIZE = 448;
+    const MARGIN = 14;
+    const TILE = 60; // 14 + 7 * 60 + 14 = 448
+    const reducedMotion = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+
+    const canvas = document.getElementById("board-canvas");
+    const stage = document.getElementById("stage");
+    const ctx = canvas.getContext("2d");
+    let currentDpr = 0;
+    let onRedraw = null;
+
+    function syncBackingStore() {
+      const nextDpr = Math.min(window.devicePixelRatio || 1, 2);
+      if (nextDpr === currentDpr) return false;
+      currentDpr = nextDpr;
+      canvas.width = LOGICAL_SIZE * currentDpr;
+      canvas.height = LOGICAL_SIZE * currentDpr;
+      ctx.setTransform(currentDpr, 0, 0, currentDpr, 0, 0);
+      ctx.imageSmoothingEnabled = false;
+      return true;
+    }
+
+    syncBackingStore();
+
+    function fitCanvasToStage() {
+      const resizedBacking = syncBackingStore();
+      const availW = Math.max(0, stage.clientWidth - 12);
+      const availH = Math.max(0, stage.clientHeight - 12);
+      if (availW && availH) {
+        const sz = Math.floor(Math.max(120, Math.min(availW, availH, 490)));
+        canvas.style.width = sz + "px";
+        canvas.style.height = sz + "px";
+      }
+      // Guarantee immediate repaint on zoom/DPI change even when idle rAF is paused (prefers-reduced-motion)
+      if ((resizedBacking || reducedMotion) && onRedraw) onRedraw();
+    }
+
+    if (typeof ResizeObserver !== "undefined") {
+      new ResizeObserver(fitCanvasToStage).observe(stage);
+    }
+    window.addEventListener("resize", fitCanvasToStage);
+
+    function makeTileSprite(baseHex, darkHex, lightHex, seed) {
+      const off = document.createElement("canvas");
+      off.width = TILE;
+      off.height = TILE;
+      const g = off.getContext("2d");
+      let s = seed >>> 0;
+      const rand = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+
+      g.fillStyle = baseHex;
+      g.fillRect(0, 0, TILE, TILE);
+
+      for (let y = 2; y < TILE - 2; y += 2) {
+        for (let x = 2; x < TILE - 2; x += 2) {
+          const r = rand();
+          if (r < 0.11) { g.fillStyle = darkHex; g.fillRect(x, y, 2, 2); }
+          else if (r > 0.91) { g.fillStyle = lightHex; g.fillRect(x, y, 2, 2); }
+        }
+      }
+
+      g.fillStyle = darkHex;
+      const cx = 14 + Math.floor(rand() * 26);
+      const cy = 14 + Math.floor(rand() * 26);
+      g.fillRect(cx, cy, 6, 1);
+      g.fillRect(cx + 5, cy + 1, 4, 1);
+
+      g.fillStyle = lightHex;
+      g.fillRect(0, 0, TILE, 1);
+      g.fillRect(0, 0, 1, TILE);
+      g.fillStyle = "#1b2219";
+      g.fillRect(0, TILE - 1, TILE, 1);
+      g.fillRect(TILE - 1, 0, 1, TILE);
+      return off;
+    }
+
+    const tileA = makeTileSprite("#3b4a36", "#2c3828", "#4d6147", 1337);
+    const tileB = makeTileSprite("#323f2e", "#253022", "#43543d", 4201);
+
+    const tileOrigin = (r, c) => ({ x: MARGIN + c * TILE, y: MARGIN + r * TILE });
+    const tileCenter = (r, c) => ({ x: MARGIN + c * TILE + TILE / 2, y: MARGIN + r * TILE + TILE / 2 });
+
+    function drawFrameAndCoords(activePlayer, t) {
+      ctx.fillStyle = "#1f1c18";
+      ctx.fillRect(0, 0, LOGICAL_SIZE, LOGICAL_SIZE);
+
+      const pulse = reducedMotion ? 0.85 : (0.65 + 0.35 * Math.sin(t * 0.007));
+      if (activePlayer === 1) {
+        const g = ctx.createLinearGradient(0, LOGICAL_SIZE - 14, 0, LOGICAL_SIZE);
+        g.addColorStop(0, `rgba(255, 86, 34, ${0.42 * pulse})`);
+        g.addColorStop(1, `rgba(255, 196, 64, ${0.22 * pulse})`);
+        ctx.fillStyle = g;
+        ctx.fillRect(MARGIN, LOGICAL_SIZE - MARGIN, TILE * SIZE, MARGIN);
+      } else if (activePlayer === 2) {
+        const g = ctx.createLinearGradient(0, 0, 0, 14);
+        g.addColorStop(0, `rgba(115, 225, 255, ${0.28 * pulse})`);
+        g.addColorStop(1, `rgba(41, 145, 255, ${0.45 * pulse})`);
+        ctx.fillStyle = g;
+        ctx.fillRect(MARGIN, 0, TILE * SIZE, MARGIN);
+      }
+
+      ctx.strokeStyle = "#0e0d0b";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(MARGIN - 1, MARGIN - 1, TILE * SIZE + 2, TILE * SIZE + 2);
+
+      ctx.font = "bold 10px 'Courier New', monospace";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      for (let i = 0; i < SIZE; i++) {
+        const cx = MARGIN + i * TILE + TILE / 2;
+        const cy = MARGIN + i * TILE + TILE / 2;
+        ctx.fillStyle = (activePlayer === 2 && i === 3) ? "#8cf0ff" : "#a89d8a";
+        ctx.fillText(CONSTANTS.COLS[i], cx, 7);
+        ctx.fillStyle = (activePlayer === 1 && i === 3) ? "#ffdd73" : "#a89d8a";
+        ctx.fillText(CONSTANTS.COLS[i], cx, LOGICAL_SIZE - 6);
+
+        ctx.fillStyle = "#a89d8a";
+        ctx.fillText(String(SIZE - i), 7, cy);
+        ctx.fillText(String(SIZE - i), LOGICAL_SIZE - 6, cy);
+      }
+    }
+
+    function drawSealedTiles(blockedMask, slideSet) {
+      if (!blockedMask) return;
+      ctx.save();
+      ctx.font = "bold 10px 'Courier New', monospace";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+
+      for (let idx = 0; idx < CELLS; idx++) {
+        const bits = blockedMask[idx];
+        if (!bits) continue;
+        if (slideSet && slideSet.has(idx)) continue;
+        const r = (idx / SIZE) | 0;
+        const c = idx - r * SIZE;
+        const o = tileOrigin(r, c);
+
+        if (bits === 3) {
+          // Both '/' and '\' seal a path: desaturated dark stone veil, hatching, and padlock
+          ctx.fillStyle = "rgba(24, 24, 28, 0.58)";
+          ctx.fillRect(o.x + 1, o.y + 1, TILE - 2, TILE - 2);
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(o.x + 2, o.y + 2, TILE - 4, TILE - 4);
+          ctx.clip();
+          ctx.strokeStyle = "rgba(170, 166, 158, 0.24)";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          for (let k = -TILE; k < TILE * 2; k += 12) {
+            ctx.moveTo(o.x + k, o.y + TILE);
+            ctx.lineTo(o.x + k + TILE, o.y);
+          }
+          ctx.stroke();
+          ctx.restore();
+
+          ctx.strokeStyle = "rgba(136, 132, 126, 0.46)";
+          ctx.lineWidth = 1;
+          ctx.strokeRect(o.x + 2.5, o.y + 2.5, TILE - 5, TILE - 5);
+
+          const lx = o.x + TILE - 12;
+          const ly = o.y + 9;
+          ctx.strokeStyle = "rgba(202, 197, 188, 0.58)";
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.arc(lx + 3, ly, 2.5, Math.PI, 0);
+          ctx.stroke();
+          ctx.fillStyle = "rgba(176, 171, 164, 0.58)";
+          ctx.fillRect(lx, ly, 6, 5);
+        } else {
+          // Only one mirror angle keeps the path open: subtle corner badge showing the legal angle
+          const allowedSym = (bits === 1) ? "\\" : "/";
+          const bx = o.x + TILE - 14;
+          const by = o.y + 3;
+          ctx.fillStyle = "rgba(20, 18, 15, 0.72)";
+          ctx.fillRect(bx, by, 11, 12);
+          ctx.strokeStyle = "rgba(216, 198, 163, 0.45)";
+          ctx.lineWidth = 1;
+          ctx.strokeRect(bx + 0.5, by + 0.5, 10, 11);
+          ctx.fillStyle = "#e8d6a8";
+          ctx.fillText(allowedSym, bx + 5.5, by + 6.5);
+        }
+      }
+      ctx.restore();
+    }
+
+    function drawShrineFloorGlow(r, c, owner, t) {
+      const pt = tileCenter(r, c);
+      const pulse = reducedMotion ? 0.92 : (0.82 + 0.18 * Math.sin(t * 0.009) + 0.08 * Math.sin(t * 0.023));
+      const radius = 56 * pulse;
+      const grad = ctx.createRadialGradient(pt.x, pt.y, 6, pt.x, pt.y, radius);
+      if (owner === 1) {
+        grad.addColorStop(0, "rgba(255, 220, 90, 0.72)");
+        grad.addColorStop(0.42, "rgba(255, 86, 28, 0.44)");
+        grad.addColorStop(0.75, "rgba(217, 40, 20, 0.16)");
+        grad.addColorStop(1, "rgba(217, 40, 20, 0)");
+      } else {
+        grad.addColorStop(0, "rgba(210, 252, 255, 0.72)");
+        grad.addColorStop(0.42, "rgba(40, 175, 255, 0.46)");
+        grad.addColorStop(0.75, "rgba(28, 100, 220, 0.18)");
+        grad.addColorStop(1, "rgba(28, 100, 220, 0)");
+      }
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(MARGIN, MARGIN, TILE * SIZE, TILE * SIZE);
+      ctx.clip();
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawShrine(r, c, owner, isActive, t) {
+      const o = tileOrigin(r, c);
+      const cx = o.x + TILE / 2, cy = o.y + TILE / 2;
+      const pulse = reducedMotion ? 0.8 : (0.55 + 0.45 * Math.sin(t * (isActive ? 0.011 : 0.003)));
+      const isRed = owner === 1;
+
+      const main = isRed ? "#d93829" : "#2979d9";
+      const hi   = isRed ? "#ff8073" : "#73b8ff";
+      const fire = isRed ? "#ffae2b" : "#5ceeff";
+      const dark = isRed ? (isActive ? "#6e1508" : "#3a0e0a") : (isActive ? "#0d356b" : "#091c38");
+
+      ctx.fillStyle = dark;
+      ctx.fillRect(o.x + 3, o.y + 3, TILE - 6, TILE - 6);
+
+      if (isActive) {
+        ctx.strokeStyle = fire;
+        ctx.lineWidth = 3;
+        ctx.strokeRect(o.x + 3.5, o.y + 3.5, TILE - 7, TILE - 7);
+        ctx.strokeStyle = "#ffffff";
+        ctx.globalAlpha = 0.45 + pulse * 0.45;
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(o.x + 6, o.y + 6, TILE - 12, TILE - 12);
+        ctx.globalAlpha = 1;
+      } else {
+        ctx.strokeStyle = main;
+        ctx.globalAlpha = 0.65;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(o.x + 5, o.y + 5, TILE - 10, TILE - 10);
+        ctx.globalAlpha = 1;
+      }
+
+      ctx.save();
+      ctx.translate(cx, cy - 3);
+      ctx.rotate(Math.PI / 4);
+      const sz = isActive ? (13 + pulse * 2.2) : 11;
+      ctx.fillStyle = isActive ? fire : main;
+      ctx.globalAlpha = isActive ? (0.62 + pulse * 0.35) : 0.28;
+      ctx.fillRect(-sz, -sz, sz * 2, sz * 2);
+
+      ctx.globalAlpha = isActive ? 1 : 0.68;
+      ctx.strokeStyle = isActive ? "#fff8d6" : hi;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(-10, -10, 20, 20);
+
+      ctx.fillStyle = isActive ? "#ffffff" : "#d8d0be";
+      const core = isActive ? 4.5 : 3;
+      ctx.fillRect(-core, -core, core * 2, core * 2);
+      ctx.restore();
+
+      const lbl = isRed ? "RED" : "BLUE";
+      ctx.font = "bold 9px 'Courier New', monospace";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "#000";
+      ctx.fillText(lbl, cx + 1, o.y + TILE - 8);
+      ctx.fillStyle = isActive ? "#ffff80" : hi;
+      ctx.globalAlpha = isActive ? 1 : 0.72;
+      ctx.fillText(lbl, cx, o.y + TILE - 9);
+      ctx.globalAlpha = 1;
+    }
+
+    function drawShrineFlames(r, c, owner, t) {
+      if (reducedMotion) return;
+      const o = tileOrigin(r, c);
+      const isRed = owner === 1;
+      const cOuter = isRed ? "#d92b14" : "#1d6fe8";
+      const cMid   = isRed ? "#ff881a" : "#33d6ff";
+      const cHot   = isRed ? "#fff08a" : "#e0fcff";
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(MARGIN, MARGIN, TILE * SIZE, TILE * SIZE);
+      ctx.clip();
+
+      for (let i = 0; i < 9; i++) {
+        const fx = o.x + 8 + i * 5.5;
+        const phase = t * 0.012 + i * 1.47;
+        const wave = 0.5 + 0.5 * Math.sin(phase) * Math.cos(phase * 0.63 + i);
+        const arch = 1 - Math.abs(i - 4) * 0.11;
+        const fh = Math.round((7 + wave * 12) * arch);
+        const baseY = (i % 2 === 0) ? (o.y + 18) : (o.y + TILE - 16);
+        const wobbleX = Math.round(Math.sin(t * 0.015 + i * 2.1) * 1.5);
+
+        ctx.fillStyle = cOuter;
+        ctx.globalAlpha = 0.85;
+        ctx.fillRect(Math.round(fx + wobbleX) - 2, baseY - fh, 4, fh);
+
+        const mh = Math.max(3, Math.round(fh * 0.66));
+        ctx.fillStyle = cMid;
+        ctx.globalAlpha = 0.92;
+        ctx.fillRect(Math.round(fx + wobbleX * 0.5) - 1, baseY - mh, 3, mh);
+
+        const ch = Math.max(2, Math.round(fh * 0.34));
+        ctx.fillStyle = cHot;
+        ctx.globalAlpha = 0.95;
+        ctx.fillRect(Math.round(fx) - 1, baseY - ch, 2, ch);
+      }
+
+      for (let i = 0; i < 6; i++) {
+        const cycle = (t * 0.0014 + i * 0.173) % 1;
+        const ex = o.x + 10 + ((i * 19) % 40) + Math.sin(t * 0.008 + i * 2.3) * 4;
+        const ey = (o.y + TILE - 12) - cycle * 42;
+        ctx.fillStyle = (i % 2 === 0) ? cHot : cMid;
+        ctx.globalAlpha = (1 - cycle) * 0.95;
+        ctx.fillRect(Math.round(ex), Math.round(ey), 3, 3);
+      }
+      ctx.restore();
+    }
+
+    function drawMonolith(r, c) {
+      const o = tileOrigin(r, c);
+      ctx.fillStyle = "#181716";
+      ctx.fillRect(o.x + 5, o.y + 5, TILE - 10, TILE - 10);
+      ctx.fillStyle = "#484540";
+      ctx.fillRect(o.x + 7, o.y + 7, TILE - 14, TILE - 14);
+      ctx.fillStyle = "#7a746b";
+      ctx.fillRect(o.x + 7, o.y + 7, TILE - 14, 4);
+      ctx.fillRect(o.x + 7, o.y + 7, 4, TILE - 14);
+      ctx.fillStyle = "#262421";
+      ctx.fillRect(o.x + 7, o.y + TILE - 11, TILE - 14, 4);
+      ctx.fillRect(o.x + TILE - 11, o.y + 7, 4, TILE - 14);
+
+      ctx.strokeStyle = "#1e1c19";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(o.x + 18, o.y + 18);
+      ctx.lineTo(o.x + TILE - 18, o.y + TILE - 18);
+      ctx.moveTo(o.x + TILE - 18, o.y + 18);
+      ctx.lineTo(o.x + 18, o.y + TILE - 18);
+      ctx.stroke();
+    }
+
+    function drawPillar(r, c, cellVal, isSelected, ghostAlpha) {
+      const o = tileOrigin(r, c);
+      const cx = o.x + TILE / 2, cy = o.y + TILE / 2;
+      const owner = cellOwner(cellVal);
+      const slash = isSlash(cellVal);
+      const main = owner === 1 ? "#d93829" : "#2979d9";
+      const hi = owner === 1 ? "#ff8073" : "#73b8ff";
+      const deep = owner === 1 ? "#5e110a" : "#0e2c57";
+
+      ctx.save();
+      if (ghostAlpha) ctx.globalAlpha = ghostAlpha;
+
+      if (!ghostAlpha) {
+        ctx.fillStyle = "rgba(0, 0, 0, 0.42)";
+        ctx.fillRect(o.x + 9, o.y + 11, TILE - 16, TILE - 16);
+      }
+
+      ctx.translate(cx, cy);
+      ctx.rotate(slash ? -Math.PI / 4 : Math.PI / 4);
+
+      ctx.fillStyle = "#1c1916";
+      ctx.fillRect(-26, -11, 52, 22);
+      ctx.fillStyle = deep;
+      ctx.fillRect(-24, -9, 48, 18);
+      ctx.fillStyle = "#7a7267";
+      ctx.fillRect(-24, -9, 48, 3);
+      ctx.fillStyle = "#2b2722";
+      ctx.fillRect(-24, 6, 48, 3);
+
+      ctx.fillStyle = main;
+      ctx.fillRect(-22, -4, 44, 8);
+      ctx.fillStyle = hi;
+      ctx.fillRect(-20, -2, 40, 4);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(-16, -1, 32, 2);
+
+      ctx.fillStyle = "#5c554b";
+      ctx.fillRect(-25, -8, 4, 16);
+      ctx.fillRect(21, -8, 4, 16);
+
+      if (isSelected) {
+        ctx.strokeStyle = "#ffff00";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(-26, -11, 52, 22);
+      }
+      ctx.restore();
+    }
+
+    function drawAmuletAt(px, py, t, isSelected) {
+      const pulse = reducedMotion ? 0.9 : (0.75 + 0.25 * Math.sin(t * 0.007));
+      const grad = ctx.createRadialGradient(px, py, 3, px, py, 24);
+      grad.addColorStop(0, `rgba(255, 248, 176, ${0.75 * pulse})`);
+      grad.addColorStop(0.55, `rgba(255, 215, 0, ${0.38 * pulse})`);
+      grad.addColorStop(1, "rgba(255, 215, 0, 0)");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(px, py, 24, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(px, py, 14, 0, Math.PI * 2);
+      ctx.fillStyle = "#3a2502";
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(px, py, 12, 0, Math.PI * 2);
+      ctx.fillStyle = "#d49b00";
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(px, py, 9, 0, Math.PI * 2);
+      ctx.fillStyle = "#ffd700";
+      ctx.fill();
+
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(Math.PI / 4 + (reducedMotion ? 0 : t * 0.0012));
+      ctx.fillStyle = "#fff8b0";
+      ctx.fillRect(-4, -4, 8, 8);
+      ctx.restore();
+
+      if (isSelected) {
+        ctx.strokeStyle = "#ffff00";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(px, py, 18 + (reducedMotion ? 0 : Math.sin(t * 0.01) * 1.5), 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+
+    function drawAmuletDirHints(state, amuletShots, lockedDir, t) {
+      const [ar, ac] = state.amulet;
+      const pulse = reducedMotion ? 0.85 : (0.55 + 0.35 * Math.sin(t * 0.008));
+      ctx.font = "bold 18px 'Courier New', monospace";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      for (const d of CONSTANTS.DIRS) {
+        if (!amuletShots[d.idx] || !amuletShots[d.idx].valid) continue;
+        const pt = tileCenter(ar + d.dr, ac + d.dc);
+        const active = lockedDir === d.idx;
+        ctx.fillStyle = "rgba(0, 0, 0, 0.72)";
+        ctx.fillText(d.arrow, pt.x + 1, pt.y + 1);
+        ctx.fillStyle = active ? "#ffff00" : `rgba(255, 255, 0, ${pulse})`;
+        ctx.fillText(d.arrow, pt.x, pt.y);
+      }
+    }
+
+    function drawTrajectory(shot, currentTurn, t) {
+      if (!shot || !shot.valid || shot.path.length < 2) return;
+      const isWin = shot.scoredBy === currentTurn;
+      const isSelfGoal = shot.scoredBy !== 0 && shot.scoredBy !== currentTurn;
+      const strokeColor = isSelfGoal ? "#ff4d4d" : (isWin ? "#7dff6b" : "#ffff00");
+
+      ctx.save();
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.setLineDash([7, 6]);
+      ctx.lineDashOffset = reducedMotion ? 0 : (-(t * 0.03) % 13);
+
+      ctx.strokeStyle = "rgba(0, 0, 0, 0.72)";
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      shot.path.forEach(([r, c], i) => {
+        const pt = tileCenter(r, c);
+        if (i === 0) ctx.moveTo(pt.x, pt.y);
+        else ctx.lineTo(pt.x, pt.y);
+      });
+      ctx.stroke();
+
+      ctx.strokeStyle = strokeColor;
+      ctx.lineWidth = 2.6;
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      for (const b of shot.bounces) {
+        const pt = tileCenter(b.r, b.c);
+        ctx.fillStyle = "#000";
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = strokeColor;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      const end = tileCenter(shot.landedPos[0], shot.landedPos[1]);
+      ctx.strokeStyle = "#000";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(end.x, end.y, 13, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = strokeColor;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(end.x, end.y, 13, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function render(view, t) {
+      const state = view.state;
+      const activePlayer = GameEngine.getActivePlayer(state);
+
+      drawFrameAndCoords(activePlayer, t);
+
+      for (let r = 0; r < SIZE; r++) {
+        for (let c = 0; c < SIZE; c++) {
+          const o = tileOrigin(r, c);
+          ctx.drawImage((r + c) % 2 === 0 ? tileA : tileB, o.x, o.y);
+        }
+      }
+
+      const adjSlides = !view.anim ? view.adjSlides : null;
+      const slideSet = !view.anim ? view.slideSet : null;
+
+      if (!view.anim && view.blockedMask) {
+        drawSealedTiles(view.blockedMask, slideSet);
+      }
+
+      if (activePlayer === 1) drawShrineFloorGlow(6, 3, 1, t);
+      else if (activePlayer === 2) drawShrineFloorGlow(0, 3, 2, t);
+
+      if (state.lastMove && !view.anim) {
+        const lm = state.lastMove;
+        const hr = (lm.type === "move") ? lm.nr : (lm.r !== undefined ? lm.r : -1);
+        const hc = (lm.type === "move") ? lm.nc : (lm.c !== undefined ? lm.c : -1);
+        if (hr >= 0) {
+          const o = tileOrigin(hr, hc);
+          ctx.fillStyle = "rgba(255, 255, 0, 0.13)";
+          ctx.fillRect(o.x + 2, o.y + 2, TILE - 4, TILE - 4);
+        }
+      }
+
+      if (view.selection && !view.anim) {
+        const sel = view.selection;
+        if (sel.type === "empty") {
+          const o = tileOrigin(sel.r, sel.c);
+          ctx.fillStyle = "rgba(255, 255, 0, 0.16)";
+          ctx.fillRect(o.x + 2, o.y + 2, TILE - 4, TILE - 4);
+          ctx.strokeStyle = "#ffff00";
+          ctx.lineWidth = 2;
+          ctx.strokeRect(o.x + 3, o.y + 3, TILE - 6, TILE - 6);
+          if (view.hoverPlaceKind) {
+            drawPillar(sel.r, sel.c, makePillar(state.turn, view.hoverPlaceKind), false, 0.52);
+          }
+        } else if (sel.type === "pillar" && adjSlides) {
+          const pulse = reducedMotion ? 0.3 : (0.22 + 0.14 * Math.sin(t * 0.008));
+          for (const [tr, tc] of adjSlides) {
+            const o = tileOrigin(tr, tc);
+            ctx.fillStyle = `rgba(0, 255, 255, ${pulse})`;
+            ctx.fillRect(o.x + 3, o.y + 3, TILE - 6, TILE - 6);
+            ctx.strokeStyle = "#00ffff";
+            ctx.lineWidth = 2;
+            ctx.strokeRect(o.x + 4, o.y + 4, TILE - 8, TILE - 8);
+          }
+        }
+      }
+
+      for (let r = 0; r < SIZE; r++) {
+        for (let c = 0; c < SIZE; c++) {
+          const cell = state.board[cellIdx(r, c)];
+          if (cell === CONSTANTS.SHRINE_P2) drawShrine(r, c, 2, activePlayer === 2, t);
+          else if (cell === CONSTANTS.SHRINE_P1) drawShrine(r, c, 1, activePlayer === 1, t);
+          else if (cell === CONSTANTS.MONOLITH) drawMonolith(r, c);
+          else if (isPillar(cell)) {
+            const isSel = !!(view.selection && view.selection.type === "pillar" &&
+              view.selection.r === r && view.selection.c === c);
+            drawPillar(r, c, cell, isSel, 0);
+          }
+        }
+      }
+
+      if (activePlayer === 1) drawShrineFlames(6, 3, 1, t);
+      else if (activePlayer === 2) drawShrineFlames(0, 3, 2, t);
+
+      if (view.selection && view.selection.type === "amulet" && !view.anim) {
+        drawAmuletDirHints(state, view.amuletShots, view.lockedDir, t);
+      }
+
+      if (view.previewShot && !view.anim) {
+        drawTrajectory(view.previewShot, state.turn, t);
+      }
+
+      const aPt = view.anim ? view.anim : tileCenter(state.amulet[0], state.amulet[1]);
+      drawAmuletAt(aPt.x, aPt.y, t, !!(view.selection && view.selection.type === "amulet" && !view.anim));
+
+      for (const p of view.sparks) {
+        ctx.fillStyle = p.color;
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.fillRect(p.x - 2, p.y - 2, 4, 4);
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    function clientToTile(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return null;
+      const x = (clientX - rect.left) * (LOGICAL_SIZE / rect.width);
+      const y = (clientY - rect.top) * (LOGICAL_SIZE / rect.height);
+      const c = Math.floor((x - MARGIN) / TILE);
+      const r = Math.floor((y - MARGIN) / TILE);
+      return inBounds(r, c) ? { r, c } : null;
+    }
+
+    return {
+      canvas,
+      reducedMotion,
+      setRedrawCallback(cb) { onRedraw = cb; },
+      fitCanvasToStage,
+      tileCenter,
+      clientToTile,
+      render
+    };
+  })();
+
+  /* =====================================================================
+   * 7. APPLICATION CONTROLLER (Input, Animation, Modals & Sync)
+   * ===================================================================== */
+  const App = (function () {
+    const $ = (id) => document.getElementById(id);
+    const dom = {
+      modeTag: $("mode-tag"), btnMode: $("btn-mode"), btnRestart: $("btn-restart"),
+      btnRules: $("btn-rules"), btnSfx: $("btn-sfx"),
+      p1Hud: $("p1-hud"), p2Hud: $("p2-hud"),
+      p1Label: $("p1-label"), p2Label: $("p2-label"),
+      p1Pillars: $("p1-pillars"), p2Pillars: $("p2-pillars"),
+      turnBadge: $("turn-badge"), boardFrame: $("board-frame"),
+      actionBar: $("action-bar"), chatWrap: $("chat-wrap"), chatLog: $("chat-log"),
+      modalPie: $("modal-pie"), pieSummary: $("pie-summary"),
+      btnPieSwap: $("btn-pie-swap"), btnPieKeep: $("btn-pie-keep"),
+      modalMode: $("modal-mode"), botOptions: $("bot-options"),
+      btnStartMatch: $("btn-start-match"), btnCloseMode: $("btn-close-mode"),
+      modalRules: $("modal-rules"), btnCloseRules: $("btn-close-rules"),
+      modalVictory: $("modal-victory"), victoryTitle: $("victory-title"),
+      victorySub: $("victory-sub"), victoryStats: $("victory-stats"),
+      btnVicRematch: $("btn-vic-rematch"), btnVicMode: $("btn-vic-mode"),
+      btnVicInspect: $("btn-vic-inspect")
+    };
+
+    const config = { mode: "pvp", difficulty: "knight", humanSideChoice: 1 };
+    const draftConfig = { mode: "pvp", difficulty: "knight", humanSideChoice: 1 };
+
+    let state = null, selection = null, anim = null, botTimer = null;
+    let lockedDir = -1, hoverDir = -1, hoverPlaceKind = "";
+    let amuletShots = [null, null, null, null];
+    let blockedMask = null;
+    let selectedAdjSlides = null, selectedSlideSet = null;
+    let sparks = [], matchGen = 0, statusHint = "", victoryShown = false;
+    let renderedLogCount = 0, rafId = 0, lastTime = 0, inFrame = false;
+
+    const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
+    function clearBotTimer() {
+      if (botTimer !== null) { clearTimeout(botTimer); botTimer = null; }
+    }
+
+    function setSelection(nextSel) {
+      selection = nextSel;
+      lockedDir = -1;
+      hoverDir = -1;
+      hoverPlaceKind = "";
+      if (selection && selection.type === "pillar" && state) {
+        selectedAdjSlides = GameEngine.getAdjacentMoves(state, selection.r, selection.c);
+        selectedSlideSet = new Set(selectedAdjSlides.map(([tr, tc]) => cellIdx(tr, tc)));
+      } else {
+        selectedAdjSlides = null;
+        selectedSlideSet = null;
+      }
+    }
+
+    function refreshTurnCaches() {
+      amuletShots = state
+        ? CONSTANTS.DIRS.map((d) => PhysicsEngine.simulateShot(state, d.idx))
+        : [null, null, null, null];
+      blockedMask = state ? GameEngine.getBlockedPlacementMask(state) : null;
+    }
+
+    function requestRender() {
+      if (!inFrame && !rafId) {
+        lastTime = 0;
+        rafId = requestAnimationFrame(frame);
+      }
+    }
+
+    function startNewMatch() {
+      matchGen++;
+      clearBotTimer();
+      if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+      lastTime = 0;
+      anim = null; sparks = [];
+      setSelection(null);
+      statusHint = ""; victoryShown = false;
+      dom.chatLog.innerHTML = "";
+      renderedLogCount = 0;
+
+      const humanSide = config.mode === "bot"
+        ? (config.humanSideChoice || (Math.random() < 0.5 ? 1 : 2))
+        : 1;
+
+      state = GameEngine.createInitialState({
+        mode: config.mode,
+        difficulty: config.difficulty,
+        humanSide
+      });
+
+      const intro = config.mode === "bot"
+        ? `Match begins vs. ${cap(config.difficulty)} Bot. You command ${CONSTANTS.PLAYER_NAMES[humanSide]}.`
+        : "2-Player match begins! Red's Shrine blazes — strike for the top Blue Shrine (D7).";
+      state.history.push({ turn: 0, player: 0, text: intro });
+
+      dom.modalPie.classList.add("hidden");
+      dom.modalVictory.classList.add("hidden");
+      syncUI();
+      maybeScheduleBot();
+    }
+
+    function activePreviewShot() {
+      if (!selection || selection.type !== "amulet" || anim || state.winner || state.pieRulePending) return null;
+      const d = hoverDir >= 0 ? hoverDir : lockedDir;
+      if (d < 0) return null;
+      const shot = amuletShots[d];
+      return (shot && shot.valid) ? shot : null;
+    }
+
+    function renderPips(el, count, cls) {
+      let html = "";
+      for (let i = 0; i < CONSTANTS.MAX_PILLARS; i++) {
+        html += `<span class="pip${i < count ? " on " + cls : ""}"></span>`;
+      }
+      el.innerHTML = html;
+    }
+
+    function syncHeader() {
+      const activePlayer = GameEngine.getActivePlayer(state);
+
+      if (state.mode === "bot") {
+        dom.modeTag.textContent = `1P vs. ${cap(state.difficulty)} Bot`;
+        dom.p1Label.textContent = state.humanSide === 1 ? "You (Red)" : "Bot (Red)";
+        dom.p2Label.textContent = state.humanSide === 2 ? "You (Blue)" : "Bot (Blue)";
+      } else {
+        dom.modeTag.textContent = "2P Pass & Play";
+        dom.p1Label.textContent = "Red";
+        dom.p2Label.textContent = "Blue";
+      }
+
+      renderPips(dom.p1Pillars, state.pillarsLeft[1], "p1");
+      renderPips(dom.p2Pillars, state.pillarsLeft[2], "p2");
+
+      dom.p1Hud.classList.toggle("is-turn", activePlayer === 1);
+      dom.p2Hud.classList.toggle("is-turn", activePlayer === 2);
+      dom.boardFrame.classList.toggle("frame-turn-1", activePlayer === 1);
+      dom.boardFrame.classList.toggle("frame-turn-2", activePlayer === 2);
+
+      dom.turnBadge.className = "rs-shadow";
+      if (state.winner === 3) {
+        dom.turnBadge.classList.add("turn-draw");
+        dom.turnBadge.textContent = "Draw!";
+      } else if (state.winner) {
+        dom.turnBadge.classList.add(state.winner === 1 ? "turn-1" : "turn-2");
+        dom.turnBadge.textContent = `${CONSTANTS.PLAYER_NAMES[state.winner]} Wins!`;
+      } else if (GameEngine.isBotTurn(state)) {
+        dom.turnBadge.classList.add("turn-bot");
+        dom.turnBadge.textContent = state.pieRulePending ? "Bot: Pie Rule..." : "Bot thinking...";
+      } else if (state.pieRulePending) {
+        dom.turnBadge.classList.add("turn-2");
+        dom.turnBadge.textContent = "Pie Rule Choice";
+      } else {
+        dom.turnBadge.classList.add(state.turn === 1 ? "turn-1" : "turn-2");
+        dom.turnBadge.textContent = (state.mode === "bot" && state.turn === state.humanSide)
+          ? "Your Turn"
+          : `${CONSTANTS.PLAYER_NAMES[state.turn]}'s Turn`;
+      }
+    }
+
+    function syncChatLog() {
+      if (renderedLogCount > state.history.length) {
+        dom.chatLog.innerHTML = "";
+        renderedLogCount = 0;
+      }
+      if (renderedLogCount === state.history.length) return;
+
+      const frag = document.createDocumentFragment();
+      for (let i = renderedLogCount; i < state.history.length; i++) {
+        const e = state.history[i];
+        const li = document.createElement("li");
+        if (e.turn > 0) {
+          const turnSpan = document.createElement("span");
+          turnSpan.className = "log-turn";
+          turnSpan.textContent = `[T${e.turn}]`;
+          li.appendChild(turnSpan);
+        }
+        const msgSpan = document.createElement("span");
+        msgSpan.className = e.player === 1 ? "log-p1" : (e.player === 2 ? "log-p2" : "log-sys");
+        msgSpan.textContent = e.text;
+        li.appendChild(msgSpan);
+        frag.appendChild(li);
+      }
+      dom.chatLog.appendChild(frag);
+      renderedLogCount = state.history.length;
+      dom.chatWrap.scrollTop = dom.chatWrap.scrollHeight;
+    }
+
+    function makeBtn(label, className, onClick) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = className;
+      b.textContent = label;
+      if (onClick) b.addEventListener("click", onClick);
+      return b;
+    }
+
+    function clearSelection() {
+      AudioFX.click();
+      setSelection(null);
+      statusHint = "";
+      syncActionBar();
+      requestRender();
+    }
+
+    function syncActionBar() {
+      const bar = dom.actionBar;
+      bar.innerHTML = "";
+
+      if (state.winner) {
+        bar.appendChild(makeBtn("Rematch", "rs-btn btn-fire action-grow", () => { AudioFX.click(); startNewMatch(); }));
+        bar.appendChild(makeBtn("Mode", "rs-btn", () => { AudioFX.click(); openModeModal(); }));
+        return;
+      }
+
+      if (anim) {
+        bar.innerHTML = '<div class="action-hint"><strong>The Cursed Amulet</strong> streaks across the dungeon...</div>';
+        return;
+      }
+
+      if (GameEngine.isBotTurn(state)) {
+        const lbl = state.pieRulePending
+          ? "Bot is weighing the <strong>Pie Rule</strong>..."
+          : `<strong>${cap(state.difficulty)} Bot</strong> is calculating its move...`;
+        bar.innerHTML = `<div class="action-hint">${lbl}</div>`;
+        return;
+      }
+
+      if (state.pieRulePending) {
+        bar.innerHTML = '<div class="action-hint">Choose <strong>Swap Sides</strong> or <strong>Play On</strong> below.</div>';
+        return;
+      }
+
+      if (selection && selection.type === "empty") {
+        const tileLbl = coordLabel(selection.r, selection.c);
+        const cls = state.turn === 1 ? "btn-red" : "btn-blue";
+        const bits = blockedMask ? blockedMask[cellIdx(selection.r, selection.c)] : 0;
+
+        [["/", 1], ["\\", 2]].forEach(([kind, bit]) => {
+          const sealed = (bits & bit) !== 0;
+          const label = sealed ? `Place ${kind} (Sealed)` : `Place ${kind} (${tileLbl})`;
+          const btn = makeBtn(label, `rs-btn ${cls} action-grow`, sealed ? null : () => {
+            executeMove({ type: "place", r: selection.r, c: selection.c, kind });
+          });
+          if (sealed) {
+            btn.disabled = true;
+            btn.title = `Placing ${kind} here would seal the Amulet's path to a Shrine`;
+          } else {
+            btn.addEventListener("mouseenter", () => { hoverPlaceKind = kind; requestRender(); });
+            btn.addEventListener("mouseleave", () => { if (hoverPlaceKind === kind) { hoverPlaceKind = ""; requestRender(); } });
+          }
+          bar.appendChild(btn);
+        });
+        bar.appendChild(makeBtn("Cancel", "rs-btn btn-muted", clearSelection));
+        return;
+      }
+
+      if (selection && selection.type === "pillar") {
+        const curSym = pillarSymbol(state.board[cellIdx(selection.r, selection.c)]);
+        const nextSym = curSym === "/" ? "\\" : "/";
+        const cls = state.turn === 1 ? "btn-red" : "btn-blue";
+        const canRotate = GameEngine.canRotatePillar(state, selection.r, selection.c);
+        const adj = selectedAdjSlides || [];
+
+        const rotBtn = makeBtn(
+          canRotate ? `Rotate ${curSym} → ${nextSym}` : "Rotate Sealed",
+          `rs-btn ${cls} action-grow`,
+          canRotate ? () => executeMove({ type: "rotate", r: selection.r, c: selection.c }) : null
+        );
+        if (!canRotate) {
+          rotBtn.disabled = true;
+          rotBtn.title = "Rotating would seal the Amulet's path to a Shrine";
+        }
+        bar.appendChild(rotBtn);
+
+        const hint = document.createElement("div");
+        hint.className = "action-hint";
+        hint.innerHTML = adj.length > 0
+          ? 'or tap <span class="hl-cyan">glowing tile</span> to slide'
+          : "No adjacent tile open";
+        bar.appendChild(hint);
+        bar.appendChild(makeBtn("Cancel", "rs-btn btn-muted", clearSelection));
+        return;
+      }
+
+      if (selection && selection.type === "amulet") {
+        for (const d of CONSTANTS.DIRS) {
+          const shot = amuletShots[d.idx];
+          const valid = !!(shot && shot.valid);
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "rs-btn dir-btn" + (lockedDir === d.idx ? " is-active" : "");
+          btn.textContent = d.arrow + d.short;
+          btn.disabled = !valid;
+          btn.title = valid ? `Strike ${d.name}` : `${d.name} blocked`;
+          btn.addEventListener("mouseenter", () => { if (valid) { hoverDir = d.idx; requestRender(); } });
+          btn.addEventListener("mouseleave", () => { if (hoverDir === d.idx) { hoverDir = -1; requestRender(); } });
+          btn.addEventListener("click", () => {
+            if (!valid) return;
+            if (lockedDir === d.idx) executeMove({ type: "strike", dir: d.idx });
+            else { AudioFX.click(); lockedDir = d.idx; hoverDir = -1; syncActionBar(); requestRender(); }
+          });
+          bar.appendChild(btn);
+        }
+
+        if (lockedDir >= 0) {
+          const preview = amuletShots[lockedDir];
+          const isWin = preview.scoredBy === state.turn;
+          const isSelf = preview.scoredBy !== 0 && preview.scoredBy !== state.turn;
+          const label = isSelf ? "Self-Goal!" : (isWin ? "WIN!" : "Fire!");
+          const cls = isSelf ? "rs-btn btn-danger" : "rs-btn btn-fire";
+          bar.appendChild(makeBtn(label, cls, () => executeMove({ type: "strike", dir: lockedDir })));
+
+          const cancelBtn = makeBtn("✕", "rs-btn btn-muted cancel-icon-btn", clearSelection);
+          cancelBtn.title = "Cancel strike";
+          cancelBtn.setAttribute("aria-label", "Cancel strike");
+          bar.appendChild(cancelBtn);
+        } else {
+          bar.appendChild(makeBtn("Cancel", "rs-btn btn-muted", clearSelection));
+        }
+        return;
+      }
+
+      const res = state.pillarsLeft[state.turn];
+      bar.innerHTML = `<div class="action-hint">${statusHint || (res > 0
+        ? "Tap an <strong>empty tile</strong> to Place, your <strong>Pillar</strong> to Shift, or the <strong>Amulet</strong> to Strike."
+        : "All 4 Pillars placed. Tap your <strong>Pillar</strong> to Shift, or the <strong>Amulet</strong> to Strike.")}</div>`;
+    }
+
+    function syncPieDock() {
+      if (state.pieRulePending && !state.winner && !GameEngine.isBotTurn(state)) {
+        const decider = state.mode === "bot" ? "You (Blue)" : "Player 2 (Blue)";
+        dom.pieSummary.textContent = `${state.lastOpeningText} ${decider} may Swap Sides to inherit Red's opening, or Play On as Blue.`;
+        dom.modalPie.classList.remove("hidden");
+      } else {
+        dom.modalPie.classList.add("hidden");
+      }
+    }
+
+    function showVictoryModal() {
+      if (victoryShown || !state.winner) return;
+      victoryShown = true;
+
+      if (state.winner === 3) {
+        dom.victoryTitle.textContent = "MATCH DRAWN!";
+        dom.victoryTitle.style.color = "var(--rs-yellow)";
+        dom.victorySub.textContent = state.drawReason === "stalemate"
+          ? `${CONSTANTS.PLAYER_NAMES[state.turn]} has no legal moves remaining.`
+          : "The exact same board position occurred three times.";
+        AudioFX.draw();
+      } else {
+        const winName = CONSTANTS.PLAYER_NAMES[state.winner];
+        dom.victoryTitle.textContent = `${winName.toUpperCase()} WINS!`;
+        dom.victoryTitle.style.color = state.winner === 1 ? "var(--red-hi)" : "var(--blue-hi)";
+        if (state.mode === "bot") {
+          const humanWon = state.winner === state.humanSide;
+          dom.victorySub.textContent = humanWon
+            ? `Victory! You outmaneuvered the ${cap(state.difficulty)} Bot.`
+            : `Defeat! The ${cap(state.difficulty)} Bot claimed the Shrine.`;
+          AudioFX.victory(humanWon);
+        } else {
+          dom.victorySub.textContent = `${winName} drove the Cursed Amulet into the enemy Shrine!`;
+          AudioFX.victory(true);
+        }
+      }
+
+      const lastEntry = state.history[state.history.length - 1];
+      dom.victoryStats.textContent = `Turns played: ${state.turnNumber}${state.pieSwapped ? " • Pie Rule Swapped" : ""}${lastEntry ? " • " + lastEntry.text : ""}`;
+      dom.modalVictory.classList.remove("hidden");
+    }
+
+    function syncUI() {
+      refreshTurnCaches();
+      syncHeader();
+      syncActionBar();
+      syncChatLog();
+      syncPieDock();
+      if (state.winner && !anim) showVictoryModal();
+      requestRender();
+    }
+
+    function spawnSparks(x, y, count, color) {
+      for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 1.2 + Math.random() * 2.8;
+        sparks.push({ x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, life: 1, color: color || "#ffd700" });
+      }
+    }
+
+    function executeMove(move) {
+      if (anim || state.winner || state.pieRulePending || !GameEngine.isLegalMove(state, move)) return;
+      setSelection(null);
+      statusHint = "";
+
+      if (move.type === "strike") {
+        const preview = amuletShots[move.dir] || PhysicsEngine.simulateShot(state, move.dir);
+        if (!preview.valid) return;
+
+        AudioFX.strike();
+        const myGen = matchGen;
+        const startPt = Renderer.tileCenter(preview.path[0][0], preview.path[0][1]);
+        const bounceMap = {};
+        preview.bounces.forEach((b, i) => { bounceMap[b.pathIdx] = i; });
+
+        anim = {
+          path: preview.path, bounceMap, segIdx: 0, segProg: 0,
+          x: startPt.x, y: startPt.y,
+          onDone() {
+            if (matchGen !== myGen) return;
+            const res = GameEngine.applyMove(state, move);
+            anim = null;
+            if (res && res.shotResult && !res.shotResult.scoredBy) AudioFX.stop();
+            syncUI();
+            maybeScheduleBot();
+          }
+        };
+        syncActionBar();
+        requestRender();
+        return;
+      }
+
+      if (move.type === "place") AudioFX.place();
+      else AudioFX.shift();
+
+      GameEngine.applyMove(state, move);
+      syncUI();
+      maybeScheduleBot();
+    }
+
+    function maybeScheduleBot() {
+      clearBotTimer();
+      if (!state || state.winner || anim || !GameEngine.isBotTurn(state)) return;
+
+      const myGen = matchGen;
+      const isCancelled = () => (matchGen !== myGen || !state || !!state.winner || !!anim || !GameEngine.isBotTurn(state));
+
+      botTimer = setTimeout(() => {
+        botTimer = null;
+        if (isCancelled()) return;
+
+        if (state.pieRulePending) {
+          BotEngine.shouldSwapPieRuleAsync(state, isCancelled, (shouldSwap) => {
+            if (isCancelled() || !state.pieRulePending) return;
+            GameEngine.resolvePieRule(state, shouldSwap);
+            AudioFX.pie();
+            syncUI();
+            maybeScheduleBot();
+          });
+          return;
+        }
+
+        BotEngine.getBestMoveAsync(state, state.difficulty, isCancelled, (bestMove) => {
+          if (isCancelled()) return;
+          if (bestMove && GameEngine.isLegalMove(state, bestMove)) {
+            executeMove(bestMove);
+          } else {
+            state.winner = 3;
+            state.drawReason = "stalemate";
+            state.history.push({ turn: state.turnNumber, player: 0, text: `Stalemate! ${CONSTANTS.PLAYER_NAMES[state.turn]} has no legal moves — the match ends in a Draw.` });
+            syncUI();
+          }
+        });
+      }, state.pieRulePending ? 420 : 240);
+    }
+
+    function handleBoardTap(r, c) {
+      if (!state || anim || state.winner || state.pieRulePending || GameEngine.isBotTurn(state)) return;
+
+      statusHint = "";
+      hoverPlaceKind = "";
+      hoverDir = -1;
+      const idx = cellIdx(r, c);
+      const cell = state.board[idx];
+      const [ar, ac] = state.amulet;
+
+      if (selection && selection.type === "pillar") {
+        if (selectedSlideSet && selectedSlideSet.has(idx)) {
+          executeMove({ type: "move", r: selection.r, c: selection.c, nr: r, nc: c });
+          return;
+        }
+        if (selection.r === r && selection.c === c) { clearSelection(); return; }
+        // Distinct feedback when tapping an adjacent empty tile blocked by the Open Path Rule
+        if (Math.abs(r - selection.r) + Math.abs(c - selection.c) === 1 &&
+            cell === CONSTANTS.EMPTY && !(r === ar && c === ac)) {
+          AudioFX.blocked();
+          setSelection(null);
+          statusHint = "<strong>Path Sealed</strong> — Sliding there would cut off the Amulet's path to a Shrine.";
+          syncActionBar();
+          requestRender();
+          return;
+        }
+      }
+
+      if (selection && selection.type === "amulet") {
+        const dr = r - ar, dc = c - ac;
+        if (Math.abs(dr) + Math.abs(dc) === 1) {
+          const d = CONSTANTS.DIRS.find((x) => x.dr === dr && x.dc === dc);
+          if (d && amuletShots[d.idx] && amuletShots[d.idx].valid) {
+            if (lockedDir === d.idx) executeMove({ type: "strike", dir: d.idx });
+            else { AudioFX.click(); lockedDir = d.idx; syncActionBar(); requestRender(); }
+            return;
+          }
+        }
+      }
+
+      if (r === ar && c === ac) {
+        AudioFX.click();
+        setSelection((selection && selection.type === "amulet") ? null : { type: "amulet", r, c });
+        syncActionBar();
+        requestRender();
+        return;
+      }
+
+      if (cellOwner(cell) === state.turn) {
+        AudioFX.click();
+        setSelection({ type: "pillar", r, c });
+        syncActionBar();
+        requestRender();
+        return;
+      }
+
+      if (cell === CONSTANTS.EMPTY) {
+        if (state.pillarsLeft[state.turn] > 0) {
+          if (blockedMask && blockedMask[idx] === 3) {
+            AudioFX.blocked();
+            setSelection(null);
+            statusHint = "<strong>Path Sealed</strong> — Neither Pillar angle leaves an open path to both Shrines.";
+          } else {
+            AudioFX.click();
+            const toggleOff = selection && selection.type === "empty" && selection.r === r && selection.c === c;
+            setSelection(toggleOff ? null : { type: "empty", r, c });
+          }
+        } else {
+          setSelection(null);
+          statusHint = "No reserve Pillars left — tap your <strong>Pillar</strong> to Shift or the <strong>Amulet</strong> to Strike.";
+        }
+        syncActionBar();
+        requestRender();
+        return;
+      }
+
+      setSelection(null);
+      if (cell === CONSTANTS.MONOLITH) statusHint = "<strong>Neutral Monolith</strong> — impassable stone barrier.";
+      else if (cell === CONSTANTS.SHRINE_P2) statusHint = "<strong>Blue Shrine (D7)</strong> — Red scores by shooting the Amulet here.";
+      else if (cell === CONSTANTS.SHRINE_P1) statusHint = "<strong>Red Shrine (D1)</strong> — Blue scores by shooting the Amulet here.";
+      else if (isPillar(cell)) statusHint = "Opponent's Runestone Pillar — you can only shift your own Pillars.";
+      syncActionBar();
+      requestRender();
+    }
+
+    function syncModeModalButtons() {
+      dom.modalMode.querySelectorAll("[data-mode]").forEach((b) => b.classList.toggle("selected", b.dataset.mode === draftConfig.mode));
+      dom.modalMode.querySelectorAll("[data-diff]").forEach((b) => b.classList.toggle("selected", b.dataset.diff === draftConfig.difficulty));
+      dom.modalMode.querySelectorAll("[data-side]").forEach((b) => b.classList.toggle("selected", Number(b.dataset.side) === draftConfig.humanSideChoice));
+      dom.botOptions.style.display = draftConfig.mode === "bot" ? "flex" : "none";
+    }
+
+    function openModeModal() {
+      Object.assign(draftConfig, config);
+      syncModeModalButtons();
+      dom.modalMode.classList.remove("hidden");
+    }
+
+    function frame(t) {
+      rafId = 0;
+      inFrame = true;
+      try {
+        const dt = lastTime ? Math.min(50, t - lastTime) : 16;
+        lastTime = t;
+
+        if (anim) {
+          anim.segProg += dt * 0.0115;
+          while (anim && anim.segProg >= 1) {
+            anim.segProg -= 1;
+            anim.segIdx++;
+            if (anim.segIdx >= anim.path.length - 1) {
+              const last = Renderer.tileCenter(anim.path[anim.path.length - 1][0], anim.path[anim.path.length - 1][1]);
+              anim.x = last.x; anim.y = last.y;
+              anim.onDone();
+              break;
+            } else if (anim.bounceMap[anim.segIdx] !== undefined) {
+              const bp = Renderer.tileCenter(anim.path[anim.segIdx][0], anim.path[anim.segIdx][1]);
+              AudioFX.bounce(anim.bounceMap[anim.segIdx]);
+              spawnSparks(bp.x, bp.y, 12, "#fff8b0");
+            }
+          }
+          if (anim) {
+            const p0 = Renderer.tileCenter(anim.path[anim.segIdx][0], anim.path[anim.segIdx][1]);
+            const p1 = Renderer.tileCenter(anim.path[anim.segIdx + 1][0], anim.path[anim.segIdx + 1][1]);
+            anim.x = p0.x + (p1.x - p0.x) * anim.segProg;
+            anim.y = p0.y + (p1.y - p0.y) * anim.segProg;
+          }
+        }
+
+        const sparkStep = dt * 0.06;
+        for (let i = sparks.length - 1; i >= 0; i--) {
+          const sp = sparks[i];
+          sp.x += sp.vx * sparkStep; sp.y += sp.vy * sparkStep; sp.life -= dt * 0.0028;
+          if (sp.life <= 0) sparks.splice(i, 1);
+        }
+
+        if (state) {
+          Renderer.render({
+            state, selection, lockedDir, hoverPlaceKind, amuletShots, blockedMask,
+            adjSlides: selectedAdjSlides, slideSet: selectedSlideSet,
+            previewShot: activePreviewShot(), anim, sparks
+          }, t);
+        }
+      } finally {
+        inFrame = false;
+      }
+
+      // Skip continuous idle rAF ticks when prefers-reduced-motion is enabled
+      if (!rafId && (!Renderer.reducedMotion || anim || sparks.length > 0)) {
+        rafId = requestAnimationFrame(frame);
+      }
+    }
+
+    function bindEvents() {
+      Renderer.canvas.addEventListener("click", (ev) => {
+        const tile = Renderer.clientToTile(ev.clientX, ev.clientY);
+        if (tile) handleBoardTap(tile.r, tile.c);
+      });
+
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) { lastTime = 0; requestRender(); }
+      });
+
+      document.addEventListener("keydown", (ev) => {
+        if (ev.key !== "Escape") return;
+        if (!dom.modalRules.classList.contains("hidden")) dom.modalRules.classList.add("hidden");
+        else if (!dom.modalMode.classList.contains("hidden")) dom.modalMode.classList.add("hidden");
+        else if (!dom.modalVictory.classList.contains("hidden")) dom.modalVictory.classList.add("hidden");
+        else if (selection) clearSelection();
+      });
+
+      dom.btnMode.addEventListener("click", () => { AudioFX.click(); openModeModal(); });
+      dom.btnRestart.addEventListener("click", () => { AudioFX.click(); startNewMatch(); });
+      dom.btnRules.addEventListener("click", () => { AudioFX.click(); dom.modalRules.classList.remove("hidden"); });
+      dom.btnCloseRules.addEventListener("click", () => { AudioFX.click(); dom.modalRules.classList.add("hidden"); });
+
+      dom.btnSfx.addEventListener("click", () => {
+        const m = AudioFX.toggleMute();
+        dom.btnSfx.textContent = m ? "Mute" : "SFX";
+        dom.btnSfx.setAttribute("aria-pressed", String(m));
+        dom.btnSfx.classList.toggle("btn-muted", m);
+      });
+
+      dom.modalMode.querySelectorAll("[data-mode]").forEach((b) => b.addEventListener("click", () => {
+        AudioFX.click(); draftConfig.mode = b.dataset.mode; syncModeModalButtons();
+      }));
+      dom.modalMode.querySelectorAll("[data-diff]").forEach((b) => b.addEventListener("click", () => {
+        AudioFX.click(); draftConfig.difficulty = b.dataset.diff; syncModeModalButtons();
+      }));
+      dom.modalMode.querySelectorAll("[data-side]").forEach((b) => b.addEventListener("click", () => {
+        AudioFX.click(); draftConfig.humanSideChoice = Number(b.dataset.side); syncModeModalButtons();
+      }));
+
+      dom.btnStartMatch.addEventListener("click", () => {
+        AudioFX.click();
+        Object.assign(config, draftConfig);
+        dom.modalMode.classList.add("hidden");
+        startNewMatch();
+      });
+      dom.btnCloseMode.addEventListener("click", () => { AudioFX.click(); dom.modalMode.classList.add("hidden"); });
+
+      dom.btnPieSwap.addEventListener("click", () => {
+        if (!state.pieRulePending || GameEngine.isBotTurn(state)) return;
+        AudioFX.pie(); GameEngine.resolvePieRule(state, true); syncUI(); maybeScheduleBot();
+      });
+      dom.btnPieKeep.addEventListener("click", () => {
+        if (!state.pieRulePending || GameEngine.isBotTurn(state)) return;
+        AudioFX.pie(); GameEngine.resolvePieRule(state, false); syncUI(); maybeScheduleBot();
+      });
+
+      dom.btnVicRematch.addEventListener("click", () => { AudioFX.click(); startNewMatch(); });
+      dom.btnVicMode.addEventListener("click", () => { AudioFX.click(); dom.modalVictory.classList.add("hidden"); openModeModal(); });
+      dom.btnVicInspect.addEventListener("click", () => { AudioFX.click(); dom.modalVictory.classList.add("hidden"); });
+
+      dom.modalRules.addEventListener("click", (ev) => { if (ev.target === dom.modalRules) dom.modalRules.classList.add("hidden"); });
+      dom.modalMode.addEventListener("click", (ev) => { if (ev.target === dom.modalMode) dom.modalMode.classList.add("hidden"); });
+      dom.modalVictory.addEventListener("click", (ev) => { if (ev.target === dom.modalVictory) dom.modalVictory.classList.add("hidden"); });
+    }
+
+    return {
+      init() {
+        Renderer.setRedrawCallback(requestRender);
+        Renderer.fitCanvasToStage();
+        bindEvents();
+        startNewMatch();
+      }
+    };
+  })();
+
+  App.init();
+})();
+</script>
 </body>
 </html>
